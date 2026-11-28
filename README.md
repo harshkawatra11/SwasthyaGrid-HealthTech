@@ -555,7 +555,7 @@ Protocol details are in [`docs/v2-architecture.md`](docs/v2-architecture.md).
 
 The supply chain is a deterministic simulation on top of real road geometry. It exists so that a recommendation has somewhere to go.
 
-- **Master data.** 6 warehouses (one state central warehouse in Jaipur and one district drug warehouse per district), 31 vehicles in 5 classes (two of them refrigerated), 40 drivers, a 7-medicine catalogue with pack sizes, weights and cold-chain flags, 365 precomputed road routes, and 90 days of shipment history for charts.
+- **Master data.** 6 warehouses (one state central warehouse in Jaipur and one district drug warehouse per district), 31 vehicles in 5 classes (two of them refrigerated), 40 drivers, a catalogue of 12 medicines: 7 acute tracer medicines and 5 chronic-disease medicines (amlodipine, telmisartan, metformin, glimepiride, atorvastatin), with pack sizes, weights and cold-chain flags, 365 precomputed road routes, and 90 days of shipment history for charts.
 - **Simulator.** An accelerated clock (default 60 simulated seconds per real second) drives a tick loop once per real second. A trip is a list of segments (load, drive, dwell, incident). Position, status and events are derived from the trip and the current sim time, so a restart reproduces the same history. Incidents (traffic, checkpost, tyre puncture and similar) and refrigerated-cargo temperature excursions are drawn from a seeded random source keyed on the shipment id.
 - **Planner.** Picks the smallest adequate vehicle class, then a driver on shift with driving hours to spare, and reserves warehouse stock. Shipments that cannot be assigned stay queued with a readable reason (for example "No refrigerated vehicle free at DDW Kota until 15:40").
 - **Statuses.** `recommended`, `approved`, `loading`, `in_transit`, `delayed`, `arrived`, `delivered`, `cancelled`. All but the last two stored ones are derived from the trip timeline.
@@ -587,7 +587,7 @@ The `risk_index` (0 to 100, shown per district on the league table and the choro
 
 The AI briefing on the Command Centre is a call through the LLM router (Gnani Evon v3.3 when `EVON_BASE_URL` is set, else Gemini) over the compact `state-summary` JSON, cached for 10 real minutes, with a system prompt that forbids inventing numbers. Without any provider configured, or on an API error, it falls back to a deterministic template built from the same numbers, and the UI labels it "Automatic summary" instead of "AI briefing" so the distinction is visible, not hidden. When a real provider answers, the label names which one: "AI briefing · Gnani Evon v3.3" or "AI briefing · Gemini".
 
-The Inventory page's stock-cover heatmap is the same idea applied to medicines instead of dimensions: rows are facilities, columns are the seven catalogue medicines, colour is days of cover.
+The Inventory page's stock-cover heatmap is the same idea applied to medicines instead of dimensions: rows are facilities, columns are the catalogue's 12 medicines: 7 acute tracer medicines and 5 chronic-disease medicines (amlodipine, telmisartan, metformin, glimepiride, atorvastatin), colour is days of cover.
 
 <p align="center"><img src="docs/v2-shots/readme/inventory-heatmap.png" alt="Inventory cover heatmap" width="90%"></p>
 
@@ -844,7 +844,7 @@ The prototype's own numbers describe 40 facilities on simulated data. To estimat
 baseline stock-out days / year = facilities × tracer medicines × 365 × (1 − availability)
 ```
 
-with 38,241 facilities (31,882 PHCs + 6,359 CHCs, MoHFW HDI 2022-23), 7 tracer medicines (the prototype's own catalogue), and a baseline availability of 72.2% (PMC8654139), giving a baseline of **2.72 crore stock-out facility-medicine-days a year**.
+with 38,241 facilities (31,882 PHCs + 6,359 CHCs, MoHFW HDI 2022-23), 7 tracer medicines (the 7 acute medicines in the prototype's catalogue), and a baseline availability of 72.2% (PMC8654139), giving a baseline of **2.72 crore stock-out facility-medicine-days a year**.
 
 | Scenario | Cut in stock-out days | Days avoided a year | Availability after |
 |---|---|---|---|
