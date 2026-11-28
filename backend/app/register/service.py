@@ -8,6 +8,7 @@ facility risk and recommendations all recompute from one source.
 
 import threading
 import time
+import unicodedata
 import uuid
 from collections import deque
 from collections.abc import Callable
@@ -29,7 +30,8 @@ _REPLY_FILLERS = frozenset("hai karo kar do kardo it is please ji है कर�
 
 def reply_intent(text: str) -> str | None:
     """"confirm", "cancel" or None. Only a short reply with no quantities counts."""
-    words = parser._words(parser._clean(text))
+    # Speech-to-text writes loan words with a nukta (कन्फ़र्म, ग़लत); match without it.
+    words = [unicodedata.normalize("NFD", w).replace("़", "") for w in parser._words(parser._clean(text))]
     if not words or len(words) > 5 or any(w.isdigit() for w in words):
         return None
     if any(w not in CONFIRM_WORDS | CANCEL_WORDS | _REPLY_FILLERS for w in words):

@@ -179,3 +179,10 @@ async def test_discard_on_screen_means_a_later_haan_saves_nothing(service):
     await turn.task
     assert not frames.of("register_committed")
     assert _units(service, ARV) == before
+
+
+@pytest.mark.parametrize("said, intent", [("हाँ कन्फ़र्म", "confirm"), ("हां कंफ़र्म", "confirm"), ("नहीं ग़लत", "cancel")])
+def test_spoken_reply_with_nukta_spelling(said: str, intent: str) -> None:
+    from app.register import service
+
+    assert service.reply_intent(said) == intent
