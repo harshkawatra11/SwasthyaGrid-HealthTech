@@ -19,7 +19,7 @@ import httpx
 
 @dataclass(frozen=True)
 class LlmProvider:
-    name: str  # "evon" | "gemini"
+    name: str  # "evon" | "gemini" | "sarvam"
     label: str  # shown in the UI, e.g. "Gnani Evon v3.3"
     base_url: str  # ".../v1" or ".../v1beta/openai"
     model: str
@@ -27,6 +27,7 @@ class LlmProvider:
     extra_body: dict[str, Any] = field(default_factory=dict)
     connect_timeout: float = 5.0
     max_tokens_floor: int = 0  # Gemini counts thinking tokens against max_tokens
+    auth_header: str = "authorization"  # Sarvam wants "api-subscription-key"
 
     @property
     def url(self) -> str:
@@ -35,7 +36,8 @@ class LlmProvider:
     def headers(self) -> dict[str, str]:
         h = {"content-type": "application/json"}
         if self.api_key:
-            h["authorization"] = f"Bearer {self.api_key}"
+            bearer = self.auth_header == "authorization"
+            h[self.auth_header] = f"Bearer {self.api_key}" if bearer else self.api_key
         return h
 
 

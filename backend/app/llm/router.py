@@ -1,4 +1,4 @@
-"""Ordered LLM providers: Evon first when an endpoint is configured, Gemini as fallback.
+"""Ordered LLM providers: Evon first when an endpoint is configured, then Gemini, then Sarvam.
 
 Fails over only before the first streamed delta (never mid-answer) and parks a failed
 provider for `cooldown_s` so a cold or dead Evon endpoint costs one attempt, not one per
@@ -17,6 +17,7 @@ from app.llm.client import ChatDelta, ChatResult, LlmProvider
 logger = logging.getLogger("swasthyagrid.llm")
 
 MODEL_LABELS = {"gnani-evon-v3.3": "Gnani Evon v3.3"}
+SARVAM_LABEL = "Sarvam 105B (fallback)"
 
 
 def build_providers(settings: Settings) -> list[LlmProvider]:
@@ -44,8 +45,21 @@ def build_providers(settings: Settings) -> list[LlmProvider]:
             extra_body=extra,
             max_tokens_floor=floor,
         )
+    sarvam = None
+    if settings.sarvam_api_key:
+        # OpenAI-compatible. Reasoning is on by default and adds seconds to every voice
+        # reply, so it is switched off explicitly.
+        sarvam = LlmProvider(
+            name="sarvam",
+            label=SARVAM_LABEL,
+            base_url=settings.sarvam_chat_base_url,
+            model=settings.sarvam_chat_model,
+            api_key=settings.sarvam_api_key,
+            auth_header="api-subscription-key",
+            extra_body={"reasoning_effort": None},
+        )
     order = [evon, gemini] if settings.llm_primary == "evon" else [gemini, evon]
-    return [p for p in order if p is not None]
+    return [p for p in [*order, sarvam] if p is not None]
 
 
 class LlmRouter:
