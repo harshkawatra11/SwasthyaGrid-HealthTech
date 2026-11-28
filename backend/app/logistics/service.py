@@ -431,6 +431,31 @@ class LogisticsService:
     def _delivery_entries(self) -> list[dict]:
         return [e for e in self.state.stock_overlay if e["units"] > 0]
 
+    def record_register_entry(self, facility_id: str, changes: list[tuple[str, int]], ref: str) -> None:
+        """Apply a confirmed stock register entry through the same overlay a delivery writes to,
+        so cover, risk and recommendations recompute. Seed data only: with live Firestore the
+        CRM owns the stock rows."""
+        with self._lock:
+            if self.repo.live_source != "seed":
+                raise ShipmentStateError("Stock is owned by the CRM while Firestore is live")
+            now = self.now()
+            for medicine_name, units in changes:
+                if units:
+                    self.state.stock_overlay.append(
+                        {
+                            "facility_id": facility_id,
+                            "medicine_name": medicine_name,
+                            "units": units,
+                            "shipment_id": ref,
+                            "at": iso(now),
+                        }
+                    )
+            self.log("health_centre_staff", "register", None, f"{ref} {facility_id}")
+            self.repo.invalidate()
+            self._refresh_recs(now)
+            self._dirty = True
+            self._save(force=True)
+
     # ------------------------------------------------------------------ shipments: creation
 
     def new_shipment_id(self) -> str:
