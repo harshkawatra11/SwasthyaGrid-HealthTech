@@ -35,9 +35,16 @@ def _world() -> tuple[RecommendationService, LogisticsService]:
 
 
 @lru_cache
-def get_recommendation_service() -> RecommendationService:
+def _default_recommendation_service() -> RecommendationService:
     get_logistics_service()  # boots the world so the drafts and the sim clock are bound
     return _world()[0]
+
+
+def get_recommendation_service(request: Request = None) -> RecommendationService:
+    """A visitor's private demo replay has its own recommendations, so approvals reach its shipments."""
+    if request is not None and request.query_params.get("demo_session"):
+        return get_logistics_service(request).recs
+    return _default_recommendation_service()
 
 
 @lru_cache
