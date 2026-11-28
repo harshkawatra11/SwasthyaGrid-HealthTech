@@ -657,7 +657,7 @@ What is real:
 
 ## Deployed environments
 r
-> **Status, 28 Nov 2026.** The frontend at `swasthyagrid.vercel.app` loads, but the hosted backend returns a server error (HTTP 503 or 500) because billing is disabled on its Google Cloud project. Run the full app with `docker compose up --build`.
+> **Status, 28 Nov 2026.** The frontend at `swasthyagrid.vercel.app` and the Cloud Run backend are both live, with simulated data. To run everything locally without keys: `docker compose up --build`, then open http://localhost:3000.
 
 ```mermaid
 flowchart LR
