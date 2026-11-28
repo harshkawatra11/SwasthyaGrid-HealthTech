@@ -1,3 +1,10 @@
+# Internal agent notes, not for a public repo
+memory/
+
+# Non-technical / supporting material, kept locally but not in the public repo
+submission/
+images/
+
 # Node
 node_modules/
 .next/
@@ -14,6 +21,7 @@ venv/
 .mypy_cache/
 .ruff_cache/
 backend/.env
+backend/deploy.env.yaml
 *.egg-info/
 
 # Env & secrets
@@ -43,3 +51,7 @@ backend/.runtime/
 backend/.runtime-b2/
 frontend/test-results/
 frontend/playwright-report/
+
+# Demo video pipeline and media, not core to the technical repo
+demo-video/
+brag-output*/

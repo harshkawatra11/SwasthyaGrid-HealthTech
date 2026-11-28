@@ -41,7 +41,7 @@ export function kpiTiles(summary: StateSummary, kpis: LogisticsKpis, volume: Vol
       key: "critical",
       label: "Critical facilities",
       value: `${t.risk_counts.critical}/${t.facilities}`,
-      href: "/facilities?risk=critical",
+      href: "/recommendations",
       sparkline: spread((d) => d.risk_counts.critical),
       hint: `${t.risk_counts.stress} more under stress`,
     },

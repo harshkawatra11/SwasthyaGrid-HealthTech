@@ -24,7 +24,7 @@ const pctFmt = (v: number) => `${Math.round(v)}%`;
 
 export const MATRIX_METRICS: Metric[] = [
   { key: "risk_index", header: "Risk index", get: (r) => r.risk_index, format: int, higherIsWorse: true, href: (r) => `/districts/${r.district_id}` },
-  { key: "critical", header: "Critical", get: (r) => r.risk_counts.critical, format: int, higherIsWorse: true, href: (r) => withScope("/facilities?risk=critical", r.district_id) },
+  { key: "critical", header: "Critical", get: (r) => r.risk_counts.critical, format: int, higherIsWorse: true, href: (r) => withScope("/recommendations", r.district_id) },
   { key: "stockout", header: "Stock-out", get: (r) => r.stockout_items, format: int, higherIsWorse: true, href: (r) => withScope("/inventory", r.district_id) },
   { key: "low_cover", header: "Low", get: (r) => r.low_cover_items, format: int, higherIsWorse: true, href: (r) => withScope("/inventory", r.district_id) },
   { key: "beds_now", header: "Beds", get: (r) => r.bed_occupancy_avg, format: pctFmt, higherIsWorse: true, href: (r) => withScope("/beds", r.district_id) },

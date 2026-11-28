@@ -3,10 +3,11 @@
 import { useMemo } from "react";
 import { PageHeader } from "@/components/ds/PageHeader";
 import { KpiTile } from "@/components/ds/KpiTile";
+import { Skeleton } from "@/components/ds/Skeleton";
 import { useDiagnostics } from "@/lib/api/hooks";
 import { useScope } from "@/lib/scope";
 import { AlternativeList, AvailabilityMatrix } from "@/components/operations/DiagnosticsPanels";
-import { Callout, InsightCard, Moneyshot, PageSkeleton, useFacRefs } from "@/components/operations/kit";
+import { Callout, InsightCard, Moneyshot, useFacRefs } from "@/components/operations/kit";
 import { DISTRICT_ORDER, diagState, diagnosticsTitle, mean, shortDistrict } from "@/components/operations/derive";
 
 const SOURCE = "Source: SwasthyaGrid diagnostics seed data. Facilities without a record are shown as not reported";
@@ -40,34 +41,69 @@ export default function DiagnosticsPage() {
 
   if (isLoading && rows.length === 0) {
     return (
-      <div>
-        <PageHeader eyebrow="Diagnostics" title="Test availability matrix" />
-        <PageSkeleton />
+      <div className="flex flex-col gap-3 lg:h-[calc(100dvh-136px)] lg:overflow-hidden">
+        <PageHeader eyebrow="Diagnostics" title="Test availability matrix" className="mb-2" />
+        <div className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-[72px]" />
+          ))}
+        </div>
+        <Skeleton className="min-h-0 flex-1" />
       </div>
     );
   }
   const scopeName = scope === "all" ? "Rajasthan" : shortDistrict(scope);
 
   return (
-    <div className="space-y-3">
-      <PageHeader eyebrow="Diagnostics" title="Test availability matrix" description={`${scopedRefs.size} facilities in ${scopeName} against ${tests.length} tracked tests. ${s.reporting} facilities report a status.`} />
+    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-136px)] lg:overflow-hidden">
+      <PageHeader
+        eyebrow="Diagnostics"
+        title="Test availability matrix"
+        className="mb-2"
+        description={`${scopedRefs.size} facilities in ${scopeName} against ${tests.length} tracked tests. ${s.reporting} facilities report a status.`}
+        actions={
+          <Moneyshot
+            value={s.down.length}
+            unit={`of ${rows.length} tests`}
+            label="Diagnostics down"
+            note={`${s.withAlt} have a nearest alternative on record, ${s.avgKm.toFixed(1)} km away on average.`}
+            className="min-w-[280px]"
+          />
+        }
+      />
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        <Moneyshot value={s.down.length} unit={`of ${rows.length} tests`} label="Diagnostics down" note={`${s.withAlt} have a nearest alternative on record, ${s.avgKm.toFixed(1)} km away on average.`} />
-        <KpiTile label="Available" value={s.up} tone="good" sparkline={s.sparkN} hint="Reported tests working" />
-        <KpiTile label="Longest referral" value={s.maxKm} unit="km" tone="warning" sparkline={s.sparkDown} hint="Patients travel this far for the test" />
-        <KpiTile label="Facilities reporting" value={s.reporting} sparkline={s.sparkN} hint={`of ${scopedRefs.size} in scope`} />
+      {/* KPI band */}
+      <div className="grid shrink-0 grid-cols-2 gap-3 md:grid-cols-3">
+        <KpiTile label="Available" value={s.up} tone="good" sparkline={s.sparkN} hint="Reported tests working" className="p-2.5" />
+        <KpiTile label="Longest referral" value={s.maxKm} unit="km" tone="warning" sparkline={s.sparkDown} hint="Patients travel this far for the test" className="p-2.5" />
+        <KpiTile label="Facilities reporting" value={s.reporting} sparkline={s.sparkN} hint={`of ${scopedRefs.size} in scope`} className="p-2.5" />
       </div>
 
-      <div className="grid items-start gap-3 xl:grid-cols-12">
-        <InsightCard className="xl:col-span-8" eyebrow="Facilities by test" title={diagnosticsTitle(rows)} source={SOURCE} section="Diagnostics / Matrix" actions={s.down[0] ? <Callout tone="critical">{s.down[0].test_name} down in {shortDistrict(s.down[0].district_id)}</Callout> : undefined}>
-          <AvailabilityMatrix rows={rows} refs={scopedRefs} tests={tests} districts={districts} />
+      {/* Dense row: the availability matrix (all districts side by side) and the nearest-alternative list, both at once */}
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
+        <InsightCard
+          className="min-h-0 lg:col-span-9"
+          eyebrow="Facilities by test"
+          title={diagnosticsTitle(rows)}
+          source={SOURCE}
+          section="Diagnostics / Matrix"
+          actions={s.down[0] ? <Callout tone="critical">{s.down[0].test_name} down in {shortDistrict(s.down[0].district_id)}</Callout> : undefined}
+          bodyClassName="min-h-0 flex-1 overflow-hidden"
+        >
+          <AvailabilityMatrix rows={rows} refs={scopedRefs} tests={tests} districts={districts} compact />
         </InsightCard>
-        <InsightCard className="xl:col-span-4" eyebrow="Nearest alternative" title={s.down.length ? `Patients are referred up to ${s.maxKm} km when a test is down` : "No referral needed"} source="Source: nearest facility with the test available, road distance estimate" section="Diagnostics / Referral">
+
+        <InsightCard
+          className="min-h-0 lg:col-span-3"
+          eyebrow="Nearest alternative"
+          title={s.down.length ? `Patients are referred up to ${s.maxKm} km when a test is down` : "No referral needed"}
+          source="Source: nearest facility with the test available, road distance estimate"
+          section="Diagnostics / Referral"
+          bodyClassName="min-h-0 flex-1 overflow-auto"
+        >
           <AlternativeList rows={rows} refs={refs} />
         </InsightCard>
       </div>
     </div>
   );
 }
-

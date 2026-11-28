@@ -8,6 +8,7 @@ import { ChartTooltip } from "@/components/charts/ChartTooltip";
 import { AXIS_TICK, ChartLegend, GRID_PROPS } from "@/components/charts/common";
 import { Meter } from "@/components/ds/Meter";
 import { PriorityChip } from "@/components/ds/PriorityChip";
+import { cn } from "@/lib/cn";
 import { heatBin, heatColor } from "@/lib/heat";
 import type { RecommendationV2 } from "@/lib/api/types";
 import { BED_SCALE, DISTRICT_ORDER, capacityWaterfall, mean, shortDistrict, weekUnder, type BedRow, type FacRef } from "./derive";
@@ -63,7 +64,7 @@ export function OccupancyStrip({ rows, factor }: { rows: BedRow[]; factor: numbe
 }
 
 /** Total beds, occupied now, predicted extra by next week, and what stays free. */
-export function CapacityWaterfall({ rows, factor }: { rows: BedRow[]; factor: number }) {
+export function CapacityWaterfall({ rows, factor, height = 220 }: { rows: BedRow[]; factor: number; height?: number }) {
   const w = useMemo(() => capacityWaterfall(rows, factor), [rows, factor]);
   const data = [
     { name: "Total", base: 0, v: w.total, color: "var(--series-1)" },
@@ -73,8 +74,8 @@ export function CapacityWaterfall({ rows, factor }: { rows: BedRow[]; factor: nu
   ];
   return (
     <div>
-      <div style={{ height: 220 }} role="img" aria-label="Capacity waterfall">
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 220 }}>
+      <div style={{ height }} role="img" aria-label="Capacity waterfall">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height }}>
           <BarChart data={data} margin={{ top: 18, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...GRID_PROPS} />
             <XAxis dataKey="name" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: "var(--border)" }} interval={0} />
@@ -103,7 +104,7 @@ export function CapacityWaterfall({ rows, factor }: { rows: BedRow[]; factor: nu
 }
 
 /** Average occupancy per district at the three horizons, same scale for all five. */
-export function DistrictBedBars({ rows, factor }: { rows: BedRow[]; factor: number }) {
+export function DistrictBedBars({ rows, factor, height = 200 }: { rows: BedRow[]; factor: number; height?: number }) {
   const data = useMemo(
     () =>
       DISTRICT_ORDER.filter((d) => rows.some((r) => r.districtId === d)).map((d) => {
@@ -126,8 +127,8 @@ export function DistrictBedBars({ rows, factor }: { rows: BedRow[]; factor: numb
           { label: "Next week", color: "var(--risk-stress)" },
         ]}
       />
-      <div style={{ height: 200 }}>
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 200 }}>
+      <div style={{ height }}>
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height }}>
           <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
             <CartesianGrid {...GRID_PROPS} />
             <XAxis dataKey="name" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: "var(--border)" }} />
@@ -144,10 +145,10 @@ export function DistrictBedBars({ rows, factor }: { rows: BedRow[]; factor: numb
   );
 }
 
-export function PressureList({ rows, factor, limit = 10 }: { rows: BedRow[]; factor: number; limit?: number }) {
+export function PressureList({ rows, factor, limit = 10, columns = 2 }: { rows: BedRow[]; factor: number; limit?: number; columns?: 1 | 2 }) {
   const top = useMemo(() => [...rows].sort((a, b) => weekUnder(b, factor) - weekUnder(a, factor)).slice(0, limit), [rows, factor, limit]);
   return (
-    <ol className="grid gap-x-6 gap-y-2.5 md:grid-cols-2">
+    <ol className={cn("grid gap-x-6 gap-y-2.5", columns === 2 && "md:grid-cols-2")}>
       {top.map((r, i) => {
         const w = weekUnder(r, factor);
         return (
@@ -171,12 +172,12 @@ export function PressureList({ rows, factor, limit = 10 }: { rows: BedRow[]; fac
   );
 }
 
-export function RedirectList({ recs, refs }: { recs: RecommendationV2[]; refs: Map<string, FacRef> }) {
+export function RedirectList({ recs, refs, limit = 6 }: { recs: RecommendationV2[]; refs: Map<string, FacRef>; limit?: number }) {
   const name = (id: string) => refs.get(id)?.name ?? "Unnamed facility";
   if (recs.length === 0) return <p className="text-[12px] text-muted">No bed redirects are pending.</p>;
   return (
     <ul className="divide-y divide-border">
-      {recs.slice(0, 6).map((r) => (
+      {recs.slice(0, limit).map((r) => (
         <li key={r.id} className="py-2 first:pt-0">
           <div className="flex items-center justify-between gap-2 text-[12px]">
             <span className="flex min-w-0 items-center gap-1.5">

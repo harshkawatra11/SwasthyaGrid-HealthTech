@@ -192,7 +192,7 @@ export function DistrictDetail({ districtId }: { districtId: string }) {
         description={`${districtHeadline(rows, name)}. Peer comparisons use the average of the other four districts.`}
         actions={
           <>
-            <Moneyshot value={critical} unit={`of ${row.facilities}`} label={`facilities critical in ${name}`} href={withScope("/facilities?risk=critical", districtId)} />
+            <Moneyshot value={critical} unit={`of ${row.facilities}`} label={`facilities critical in ${name}`} href={withScope("/recommendations", districtId)} />
             <button
               type="button"
               onClick={() => window.print()}
@@ -219,7 +219,7 @@ export function DistrictDetail({ districtId }: { districtId: string }) {
         </div>
         <div className="grid grid-cols-2 content-start gap-3 lg:col-span-5">
           {kpi("Risk index", row.risk_index, avg((d) => d.risk_index), { tone: row.risk_index > 35 ? "critical" : "warning", sparkline: dist((r) => order(r)), href: "/districts" })}
-          {kpi("Critical facilities", critical, avg((d) => d.risk_counts.critical), { tone: critical > 0 ? "critical" : "good", href: withScope("/facilities?risk=critical", districtId), sparkline: dist((r) => r.values.inventory) })}
+          {kpi("Critical facilities", critical, avg((d) => d.risk_counts.critical), { tone: critical > 0 ? "critical" : "good", href: withScope("/recommendations", districtId), sparkline: dist((r) => r.values.inventory) })}
           {kpi("Stock-out items", row.stockout_items, avg((d) => d.stockout_items), { tone: row.stockout_items > 0 ? "critical" : "good", href: withScope("/inventory", districtId) })}
           {kpi("Beds next week", Math.round(row.bed_next_week_avg), avg((d) => d.bed_next_week_avg), { unit: "%", href: withScope("/beds", districtId), sparkline: dist((r) => r.values.beds) })}
           {kpi("Doctors at risk", row.doctors_high_risk, avg((d) => d.doctors_high_risk), { href: withScope("/doctors", districtId) })}

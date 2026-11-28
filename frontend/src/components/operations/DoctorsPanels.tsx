@@ -12,41 +12,43 @@ import { HeatLegend, heatInk } from "./kit";
 const RISK_COLOR = { high: "var(--risk-critical)", medium: "var(--risk-monitor)", low: "var(--risk-healthy)" } as const;
 
 /** Hero: doctors by weekday, cell is modelled absence likelihood. */
-export function AttendanceCalendar({ rows }: { rows: DoctorRow[] }) {
+export function AttendanceCalendar({ rows, cellPx = 44 }: { rows: DoctorRow[]; cellPx?: number }) {
   const sorted = useMemo(() => [...rows].sort((a, b) => b.score - a.score), [rows]);
   return (
-    <div>
-      <div className="grid gap-[3px]" style={{ gridTemplateColumns: "minmax(170px,1.4fr) repeat(7, minmax(44px, 1fr))" }}>
-        <div />
-        {WEEKDAYS.map((d) => (
-          <div key={d} className="pb-1 text-center text-[11px] font-medium text-muted">
-            {d}
-          </div>
-        ))}
-        {sorted.map((r) => (
-          <div key={`${r.facility_id}-${r.doctor_name}`} className="contents">
-            <div className="flex min-w-0 flex-col justify-center pr-2 leading-tight">
-              <span className="truncate text-[12px] font-medium text-text">{r.doctor_name}</span>
-              <Link href={`/facilities/${r.facility_id}`} className="truncate text-[11px] text-muted hover:text-brand">
-                {r.facilityLabel}, {r.specialty}
-              </Link>
+    <div className="flex h-full flex-col">
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="grid gap-[3px]" style={{ gridTemplateColumns: `minmax(150px,1.4fr) repeat(7, minmax(36px, 1fr))` }}>
+          <div />
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="pb-1 text-center text-[11px] font-medium text-muted">
+              {d}
             </div>
-            {r.week.map((v, i) => (
-              <div
-                key={i}
-                title={`${r.doctor_name}, ${WEEKDAYS[i]}: ${Math.round(v * 100)}% absence likelihood`}
-                className="num flex h-11 items-center justify-center rounded-[4px] text-[12px] font-semibold"
-                style={{ backgroundColor: heatColor(v, ABSENCE_SCALE), color: heatInk(heatBin(v, ABSENCE_SCALE)) }}
-              >
-                {Math.round(v * 100)}
+          ))}
+          {sorted.map((r) => (
+            <div key={`${r.facility_id}-${r.doctor_name}`} className="contents">
+              <div className="flex min-w-0 flex-col justify-center pr-2 leading-tight">
+                <span className="truncate text-[12px] font-medium text-text">{r.doctor_name}</span>
+                <Link href={`/facilities/${r.facility_id}`} className="truncate text-[11px] text-muted hover:text-brand">
+                  {r.facilityLabel}, {r.specialty}
+                </Link>
               </div>
-            ))}
-          </div>
-        ))}
+              {r.week.map((v, i) => (
+                <div
+                  key={i}
+                  title={`${r.doctor_name}, ${WEEKDAYS[i]}: ${Math.round(v * 100)}% absence likelihood`}
+                  className="num flex items-center justify-center rounded-[4px] text-[12px] font-semibold"
+                  style={{ height: cellPx, backgroundColor: heatColor(v, ABSENCE_SCALE), color: heatInk(heatBin(v, ABSENCE_SCALE)) }}
+                >
+                  {Math.round(v * 100)}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
         <HeatLegend labels={["<=8%", "<=20%", "<=40%", "<=70%", ">70%"]} />
-        <span className="text-[11px] text-muted">Modelled from the recorded absence pattern and risk level, not a duty roster.</span>
+        <span className="hidden text-[11px] text-muted xl:inline">Modelled from the recorded absence pattern and risk level, not a duty roster.</span>
       </div>
     </div>
   );
@@ -75,13 +77,13 @@ export function AbsenceRanking({ rows }: { rows: DoctorRow[] }) {
   );
 }
 
-export function DelayBars({ rows }: { rows: DoctorRow[] }) {
+export function DelayBars({ rows, height }: { rows: DoctorRow[]; height?: number }) {
   const data = useMemo(
     () => [...rows].sort((a, b) => b.patient_delay_pct - a.patient_delay_pct).map((r) => ({ name: r.doctor_name.replace(/^Dr\.\s*/, ""), v: r.patient_delay_pct, risk: r.risk_level, site: r.facilityLabel })),
     [rows],
   );
   return (
-    <div style={{ height: Math.max(200, data.length * 24 + 30) }}>
+    <div style={{ height: height ?? Math.max(200, data.length * 24 + 30) }}>
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 400, height: 260 }}>
         <BarChart data={data} layout="vertical" margin={{ top: 4, right: 24, bottom: 0, left: 0 }}>
           <CartesianGrid {...GRID_PROPS} horizontal={false} vertical />
