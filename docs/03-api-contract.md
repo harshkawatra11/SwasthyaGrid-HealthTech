@@ -22,7 +22,12 @@ Base path: `/api/v1`. All responses JSON. Errors use `{ "error": { "code", "mess
 | GET | `/alerts` | Active alerts, filterable by severity |
 | GET | `/analytics/causal-chain/{facility_id}` | "Why" narrative chain |
 | GET | `/performance` | Per-facility performance scorecards |
-| POST | `/ask` | `{ "message": string }` → Gemini tool-calling response |
+| POST | `/ask` | `{ "message": string }` → answer from Sarvam 105B, with the lookups it used |
+| GET | `/recommendations/triage` | Prism's suggested order for pending stock deliveries. Optional `district_id`. Advice only |
+| GET | `/register/status` | Speech, language and scanning providers in use |
+| POST | `/register/draft` | `{ "facility_id", "transcript" }` → a draft entry; saves nothing |
+| POST | `/register/scan` | Multipart `facility_id` and `file` (JPEG or PNG, up to 10 MB) → 202 `{ "job_id" }` |
+| GET | `/register/scan/{job_id}` | `{ "status": "processing" or "ready", "draft" }`. Poll every 3 s; saves nothing |
 
 ## Example: `GET /recommendations`
 ```json
@@ -62,6 +67,19 @@ Response:
   "confidence": 94
 }
 ```
+
+## Example: `GET /recommendations/triage`
+```json
+{
+  "available": true,
+  "model": "sarvam-prism",
+  "compared": 16,
+  "items": [
+    { "recommendation_id": "rec_074c25a5", "rank": 1, "share": 0.226, "above_priority": false }
+  ]
+}
+```
+Up to three items. `share` is the probability that this delivery should go first, averaged over two list orders. `above_priority` is true when the engine did not mark the delivery critical. `items` is empty when Prism is off, unavailable, or has fewer than two deliveries to compare.
 
 ## Contract Principles
 - Every prediction field is paired with `confidence` and `reasons`/`factors` — never a bare number.

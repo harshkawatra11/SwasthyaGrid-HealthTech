@@ -42,7 +42,7 @@ Global keyboard shortcut opens a searchable overlay (`CommandPalette.tsx`) that 
 ## Secondary Flow — Ask a Question
 1. Admin opens the persistent "Ask SwasthyaGrid" panel (any page).
 2. Types: "Which PHCs are at risk of an ORS stock-out this week?"
-3. Gemini (via backend `/ask`, tool-calling into the same services) returns a grounded natural-language answer with a confidence indicator, or a graceful fallback message if no key/backend is configured.
+3. Sarvam 105B (via backend `/ask`, tool-calling into the same services) returns a grounded natural-language answer with a confidence indicator, or a graceful fallback message if no key/backend is configured.
 
 ## Interaction Principles
 - **Nothing executes silently.** Every AI-suggested action requires an explicit click, gated by role.

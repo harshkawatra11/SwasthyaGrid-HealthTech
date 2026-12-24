@@ -15,7 +15,7 @@
                        │       ↓            ↓           │
                        │  repositories/*  agents/*       │
                        │       ↓            ↓           │
-                       │  data store    Gemini 2.5 Flash │
+                       │  data store    Sarvam 105B      │
                        │  (mock JSON /   (tool-calling    │
                        │   Firestore)     explanations)   │
                        └────────────────────────────────┘
@@ -36,7 +36,7 @@ Recommendation Engine  → produces {action, confidence, reasons[]}
 District Dashboard     → human reviews, approves/rejects/modifies
 ```
 
-Gemini 2.5 Flash sits **beside** this pipeline, not inside the prediction path — it takes the structured forecast/recommendation output and produces a natural-language explanation and answers free-form questions ("Ask SwasthyaGrid") via tool calls back into the same services.
+Sarvam 105B sits **beside** this pipeline, not inside the prediction path — it takes the structured forecast/recommendation output and produces a natural-language explanation and answers free-form questions ("Ask SwasthyaGrid") via tool calls back into the same services.
 
 ## Backend Layering (Clean Architecture)
 A proven clean-architecture layout, adapted for our domain:
@@ -45,18 +45,18 @@ A proven clean-architecture layout, adapted for our domain:
 backend/app/
 ├── api/v1/            # FastAPI routers — hospitals, medicines, beds, doctors,
 │                        forecasts, recommendations, performance, ask, health
-├── agents/            # health_agent.py — Gemini tool-calling orchestration
+├── agents/            # health_agent.py — typed questions, through tool_loop.py
 ├── core/              # config.py (Pydantic Settings), logging.py, exceptions.py
-├── tools/             # Gemini-callable tool functions (wrap services)
+├── tools/             # tool functions the model can call (wrap services)
 ├── services/          # business logic: ForecastService, RecommendationService...
 ├── repositories/      # data access abstraction (JSON mock now, Firestore later)
 ├── models/            # domain dataclasses (Hospital, Medicine, Bed, Doctor, ...)
 ├── schemas/           # Pydantic request/response DTOs
-├── prompts/           # Gemini system prompts
+├── prompts/           # System prompts
 └── middleware/        # request-id, logging, rate limiting
 ```
 
-Dependency direction: `api` → `services` → `repositories`. `agents`/`tools` call into `services`, never directly into `repositories`, so the same business rules apply whether triggered by a human via REST or by Gemini via tool call.
+Dependency direction: `api` → `services` → `repositories`. `agents`/`tools` call into `services`, never directly into `repositories`, so the same business rules apply whether triggered by a human via REST or by the model via tool call.
 
 ## Frontend Structure
 ```
