@@ -29,6 +29,6 @@ gcloud run deploy "${SERVICE}" \
   --cpu 1 \
   --timeout 3600 \
   --env-vars-file "${ENV_FILE}" \
-  --set-secrets "GEMINI_API_KEY=gemini-api-key:latest,GNANI_API_KEY=gnani-api-key:latest,SARVAM_API_KEY=sarvam-api-key:latest,LOGISTICS_SERVICE_TOKEN=logistics-service-token:latest"
+  --set-secrets "SARVAM_API_KEY=sarvam-api-key:latest,LOGISTICS_SERVICE_TOKEN=logistics-service-token:latest"
 
 echo "Deployed. Fetch the URL with: gcloud run services describe ${SERVICE} --region ${REGION} --format='value(status.url)'"

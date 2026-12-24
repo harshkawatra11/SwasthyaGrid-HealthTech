@@ -13,7 +13,7 @@ const FALLBACK_MESSAGE =
 
 /**
  * Proxies to the FastAPI backend's grounded HealthAgent (/api/v1/ask) instead
- * of running a second, independent Gemini call against a static local
+ * of running a second, independent model call against a static local
  * snapshot. The backend's tools read the same DistrictRepository the REST
  * API and the voice agent use, so a typed answer and a spoken answer about
  * the same facility can never disagree. See docs/01-architecture.md.
@@ -30,7 +30,8 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
-      signal: AbortSignal.timeout(15000),
+      // The typed agent may run several tool rounds before it answers.
+      signal: AbortSignal.timeout(45000),
       cache: "no-store",
     });
 

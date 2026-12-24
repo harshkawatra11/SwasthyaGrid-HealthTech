@@ -118,7 +118,7 @@ const ready: ServerFrame = {
   ttsMode: "ws",
   protocol: 2,
   speaker: "Nalini",
-  stack: { stt: "Gnani Prisma v2.5", tts: "Gnani Timbre v2.5 · Nalini", llm: "Gnani Evon v3.3" },
+  stack: { stt: "Sarvam Saaras v4", tts: "Sarvam Bulbul v4 Flash · simran_enhi_customer", llm: "Sarvam 105B" },
 };
 
 beforeEach(() => {
@@ -390,13 +390,13 @@ describe("assistant lines", () => {
   it("updates lastLlm from turn_end metrics", async () => {
     const { client, socket } = await rig();
     expect(client.getSnapshot().lastLlm).toBeNull();
-    socket.push({ t: "turn_end", turnId: "t1", metrics: { llm: "Gnani Evon v3.3" } });
-    expect(client.getSnapshot().lastLlm).toBe("Gnani Evon v3.3");
-    socket.push({ t: "turn_end", turnId: "t2", metrics: { llm: "Google gemini-3.5-flash-lite (Evon fallback)" } });
-    expect(client.getSnapshot().lastLlm).toBe("Google gemini-3.5-flash-lite (Evon fallback)");
+    socket.push({ t: "turn_end", turnId: "t1", metrics: { llm: "Sarvam 105B" } });
+    expect(client.getSnapshot().lastLlm).toBe("Sarvam 105B");
+    socket.push({ t: "turn_end", turnId: "t2", metrics: { llm: "gemma4 on Sarvam" } });
+    expect(client.getSnapshot().lastLlm).toBe("gemma4 on Sarvam");
     // A turn whose metrics carry no llm field keeps the last known one.
     socket.push({ t: "turn_end", turnId: "t3", metrics: {} });
-    expect(client.getSnapshot().lastLlm).toBe("Google gemini-3.5-flash-lite (Evon fallback)");
+    expect(client.getSnapshot().lastLlm).toBe("gemma4 on Sarvam");
   });
 
   it("shows an error frame and closes on a fatal one", async () => {

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "SwasthyaGrid AI: District Health Operations Center",
   description:
     "An AI district health operations center that predicts, explains, and recommends resource redistribution across PHCs and CHCs. Human always in the loop.",
-  keywords: ["healthcare", "AI", "district health", "PHC", "Gemini", "Google Cloud"],
+  keywords: ["healthcare", "AI", "district health", "PHC", "Sarvam AI", "stockout", "medicine supply"],
   openGraph: {
     title: "SwasthyaGrid AI",
     description: "Predictive · Prescriptive · Explainable · Human-Governed",

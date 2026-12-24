@@ -74,17 +74,17 @@ describe("VoicePage", () => {
     expect(screen.getByRole("group", { name: "Suggested prompts" }).querySelectorAll("button")).toHaveLength(6);
   });
 
-  it("shows the Gnani stack and the answering model in the metrics strip", () => {
+  it("shows the Sarvam stack and the answering model in the metrics strip", () => {
     api.state = baseState({
-      stack: { stt: "Gnani Prisma v2.5", tts: "Gnani Timbre v2.5 · Nalini", llm: "Gnani Evon v3.3" },
-      lastLlm: "Google gemini-3.5-flash-lite (Evon fallback)",
+      stack: { stt: "Sarvam Saaras v4", tts: "Sarvam Bulbul v4 Flash · simran_enhi_customer", llm: "Sarvam 105B" },
+      lastLlm: "gemma4 on Sarvam",
     });
     render(<VoicePage />);
     const strip = screen.getByTestId("metrics-strip");
-    expect(strip).toHaveTextContent("Gnani Prisma v2.5");
-    expect(strip).toHaveTextContent("Gnani Timbre v2.5 · Nalini");
+    expect(strip).toHaveTextContent("Sarvam Saaras v4");
+    expect(strip).toHaveTextContent("Sarvam Bulbul v4 Flash · simran_enhi_customer");
     // lastLlm (the model that actually answered the most recent turn) wins over the stack's default.
-    expect(strip).toHaveTextContent("Google gemini-3.5-flash-lite (Evon fallback)");
+    expect(strip).toHaveTextContent("gemma4 on Sarvam");
   });
 
   it("the mic button starts a session inside the click", async () => {

@@ -817,7 +817,7 @@ export interface paths {
         put?: never;
         /**
          * Citizen AI Chat
-         * @description Open-access AI endpoint for citizens and patients. Uses Gemini 2.5 Flash with emergency guidance and Google Maps PHC-finder tools. Fully isolated from district operational data.
+         * @description Open-access AI endpoint for citizens and patients. Uses Sarvam 105B with emergency guidance and PHC finder tools. Fully isolated from district operational data.
          */
         post: operations["public_chat_api_v1_public_chat_post"];
         delete?: never;

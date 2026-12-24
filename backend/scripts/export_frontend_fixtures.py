@@ -22,9 +22,7 @@ os.environ.update(
     {
         "DATA_SOURCE": "seed",
         "LOGISTICS_TICK": "false",
-        "GNANI_API_KEY": "",
-        "EVON_BASE_URL": "",
-        "GEMINI_API_KEY": "",
+        "SARVAM_API_KEY": "",
         "LOGISTICS_STATE_PATH": str(Path(tempfile.mkdtemp()) / "state.json"),
     }
 )
