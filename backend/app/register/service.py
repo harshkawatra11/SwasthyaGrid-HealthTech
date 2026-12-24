@@ -23,7 +23,10 @@ from app.services.forecast_service import ForecastService
 DRAFT_TTL_S = 15 * 60
 HISTORY_SIZE = 20
 
-CONFIRM_WORDS = frozenset("confirm haan han ha yes save theek thik sahi ok okay हाँ हां कन्फर्म कंफर्म ठीक सेव सही".split())
+# STT spells हाँ several ways: Sarvam wrote "हान" live (13 Dec 2026), others drop the nasal mark ("हा").
+CONFIRM_WORDS = frozenset(
+    "confirm haan han ha haa yes save theek thik sahi ok okay हाँ हां हान हा कन्फर्म कंफर्म ठीक सेव सही".split()
+)
 CANCEL_WORDS = frozenset("cancel nahi nahin nahee galat no discard रद्द नहीं गलत कैंसल कैंसिल".split())
 _REPLY_FILLERS = frozenset("hai karo kar do kardo it is please ji है करो कर दो दें करें".split())
 

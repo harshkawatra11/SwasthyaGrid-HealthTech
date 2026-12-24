@@ -181,7 +181,32 @@ async def test_discard_on_screen_means_a_later_haan_saves_nothing(service):
     assert _units(service, ARV) == before
 
 
-@pytest.mark.parametrize("said, intent", [("हाँ कन्फ़र्म", "confirm"), ("हां कंफ़र्म", "confirm"), ("नहीं ग़लत", "cancel")])
+@pytest.mark.anyio
+async def test_confirm_with_nothing_writable_keeps_the_draft_and_says_why(service):
+    session, frames, _ = make_session(tools={}, gemini_api_key=None, evon_base_url=None)
+    session.register, session.register_facility = service, KOTA
+    turn = await session.turns.start_turn("kya karen 23 mein 20 strip aaye", "hi-IN")
+    await turn.task
+    pending = session.register_draft_id
+    assert pending
+    turn = await session.turns.start_turn("haan confirm", "hi-IN")
+    await turn.task
+    assert not frames.of("register_committed")
+    assert frames.of("error")[-1]["code"] == "register_empty"
+    assert session.register_draft_id == pending  # still editable on screen
+
+
+@pytest.mark.parametrize(
+    "said, intent",
+    [
+        ("हाँ कन्फ़र्म", "confirm"),
+        ("हां कंफ़र्म", "confirm"),
+        ("नहीं ग़लत", "cancel"),
+        ("हान कन्फर्म।", "confirm"),  # Sarvam STT, live 13 Dec 2026
+        ("हा कन्फर्म", "confirm"),
+        ("haa confirm", "confirm"),
+    ],
+)
 def test_spoken_reply_with_nukta_spelling(said: str, intent: str) -> None:
     from app.register import service
 

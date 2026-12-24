@@ -31,6 +31,7 @@ import httpx
 from fastapi import WebSocketDisconnect
 
 from app.core.config import Settings
+from app.core.exceptions import ApiError
 from app.llm.client import LlmHTTPError, ToolCallAccumulator
 from app.llm.router import LlmRouter
 from app.prompts.voice_prompt import voice_system_prompt
@@ -80,6 +81,7 @@ ERROR_MESSAGES = {
     "no_key": "Voice agent is unavailable: no LLM is configured on the server (set EVON_BASE_URL, GEMINI_API_KEY or SARVAM_API_KEY).",
     "no_voice_key": "Speech key not set: typed questions still work. Set GNANI_API_KEY or SARVAM_API_KEY on the server.",
     "register_error": "That register entry could not be saved. Please try again.",
+    "register_empty": "Nothing in this entry can be saved. Fix the medicine on screen or say it again.",
     "internal": "Something went wrong on this turn.",
 }
 
@@ -540,7 +542,21 @@ class VoiceSession:
         try:
             if intent == "confirm":
                 self.register_draft_id = None
-                result = self.register.commit(pending or "")
+                try:
+                    result = self.register.commit(pending or "")
+                except ApiError as exc:
+                    if exc.code != "empty_draft":
+                        raise
+                    # Every line was flagged: keep the draft so it can be fixed on screen.
+                    self.register_draft_id = pending
+                    await self._send_error(turn, "register_empty")
+                    await self._speak_sentence(
+                        run,
+                        "Save करने लायक कोई line नहीं है। Medicine ठीक करें या फिर से बोलिए।" if hindi
+                        else "There is nothing to save. Fix the medicine on screen or say the entry again.",
+                    )
+                    await self._finish_turn(run, log_history=False)
+                    return
                 await self._send(
                     {"t": "register_committed", "turnId": turn.id, "result": result.model_dump()}
                 )
