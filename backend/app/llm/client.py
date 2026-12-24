@@ -1,11 +1,9 @@
-"""OpenAI-compatible chat completions for every LLM call in SwasthyaGrid.
+"""Chat completions against Sarvam's OpenAI-compatible endpoint, for every LLM call in SwasthyaGrid.
 
-One client for vLLM/SGLang serving Gnani Evon v3.3 (or an HF Inference Endpoint) and for
-Gemini's OpenAI-compatible endpoint. Provider differences live in `LlmProvider`.
+One client for every Sarvam-hosted model. Model differences live in `LlmProvider`.
 
-Ported from `app.voice.sarvam_chat` (now removed), generalized to any OpenAI-compatible
-backend and extended with a `<think>` filter (Evon and some Gemini configurations can
-emit reasoning traces inline) and a provider-tagged HTTP error for the router's failover.
+Includes a `<think>` filter (a reasoning model can emit its trace inline) and a
+provider-tagged HTTP error for the router's failover.
 """
 
 import json
@@ -19,14 +17,14 @@ import httpx
 
 @dataclass(frozen=True)
 class LlmProvider:
-    name: str  # "evon" | "gemini" | "sarvam"
-    label: str  # shown in the UI, e.g. "Gnani Evon v3.3"
-    base_url: str  # ".../v1" or ".../v1beta/openai"
+    name: str  # "sarvam" | "sarvam-105b" | "gemma4"
+    label: str  # shown in the UI, e.g. "Sarvam 105B"
+    base_url: str  # ".../v1" or ".../v2"
     model: str
     api_key: str | None = None
     extra_body: dict[str, Any] = field(default_factory=dict)
     connect_timeout: float = 5.0
-    max_tokens_floor: int = 0  # Gemini counts thinking tokens against max_tokens
+    max_tokens_floor: int = 0  # reasoning tokens count against max_tokens
     auth_header: str = "authorization"  # Sarvam wants "api-subscription-key"
 
     @property
@@ -121,9 +119,8 @@ class ThinkFilter:
 @dataclass
 class ToolCallAccumulator:
     """Concatenates streamed tool call fragments by `index`. Falls back to a stable
-    index when a provider's delta omits it (observed on some Gemini OpenAI-layer
-    responses), and preserves Gemini 3 "thought signature" blobs in `extra_content`
-    so a follow-up call can carry them back."""
+    index when a provider's delta omits it, and preserves opaque blobs a model sends in
+    `extra_content` so a follow-up call can carry them back."""
 
     _calls: dict[int, dict[str, Any]] = field(default_factory=dict)
 
@@ -247,12 +244,15 @@ def chat_completion_sync(
     *,
     provider: LlmProvider,
     messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str = "auto",
     max_tokens: int = 400,
     temperature: float = 0.3,
     timeout: float = 20.0,
 ) -> ChatResult:
-    """Synchronous non-streaming call, for the briefing service (runs outside asyncio)."""
-    body = _body(provider, messages, tools=None, tool_choice="auto", max_tokens=max_tokens, temperature=temperature, stream=False)
+    """Synchronous non-streaming call, for the briefing service and the typed agents
+    (which run outside asyncio)."""
+    body = _body(provider, messages, tools=tools, tool_choice=tool_choice, max_tokens=max_tokens, temperature=temperature, stream=False)
     with httpx.Client(timeout=httpx.Timeout(timeout, connect=provider.connect_timeout)) as http:
         res = http.post(provider.url, headers=provider.headers(), json=body)
     if res.status_code != 200:

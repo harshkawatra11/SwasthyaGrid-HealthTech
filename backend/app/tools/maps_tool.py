@@ -1,5 +1,5 @@
 """
-Smart Health AI Platform — Gemini Tool: Nearby PHC Finder
+Smart Health AI Platform — Agent Tool: Nearby PHC Finder
 
 Uses Google Maps API to find the nearest Primary Health Centres
 based on user GPS coordinates.
@@ -188,31 +188,3 @@ def _mock_nearby_response(lat: float, lon: float, radius_km: int) -> dict:
         ),
         "total": len(mock_places),
     }
-
-
-MAPS_TOOL_DECLARATION = {
-    "name": "find_nearby_phc",
-    "description": (
-        "Find the nearest Primary Health Centres (PHCs) and hospitals using GPS coordinates. "
-        "Use when the user asks about nearby hospitals, closest PHC, or healthcare facilities "
-        "near a location."
-    ),
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "latitude": {
-                "type": "number",
-                "description": "User's latitude coordinate.",
-            },
-            "longitude": {
-                "type": "number",
-                "description": "User's longitude coordinate.",
-            },
-            "radius_km": {
-                "type": "integer",
-                "description": "Search radius in kilometres. Default is 10.",
-            },
-        },
-        "required": ["latitude", "longitude"],
-    },
-}

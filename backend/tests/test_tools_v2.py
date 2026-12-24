@@ -316,18 +316,13 @@ def test_logistics_tools_degrade_without_service():
     assert isinstance(res.llm, dict)
 
 
-def test_gemini_wrappers_return_dicts_and_keep_signatures():
-    wrappers = v2.build_tools(
+def test_tool_functions_cover_the_schemas():
+    functions = v2.build_tool_functions(
         get_district_service(), get_forecast_service(), get_recommendation_service(),
         FakeLogistics(), FakeInsights(),
     )  # fmt: skip
-    assert len(wrappers) == 13
-    by_name = {w.__name__: w for w in wrappers}
-    sig = inspect.signature(by_name["get_shortages"])
-    assert list(sig.parameters) == ["district", "medicine", "max_days"]
-    assert sig.return_annotation is dict
-    assert by_name["get_shortages"].__doc__
-    assert isinstance(by_name["get_district_briefing"](district="Kota"), dict)
+    assert set(functions) == {s["function"]["name"] for s in TOOL_SCHEMAS}
+    assert isinstance(functions["get_district_briefing"](district="Kota").llm, dict)
 
 
 def test_tool_labels():

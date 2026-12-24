@@ -1,8 +1,7 @@
-"""OpenAI-dialect JSON tool schema for the voice agent's LLM (Evon or Gemini through the OpenAI-compatible router) (tool set v2).
+"""OpenAI-dialect JSON tool schema for the voice and typed agents (tool set v2).
 
-Gemini's SDK introspects the callables in `app.tools.v2`; the OpenAI-compatible router needs this
-explicit schema. A parity test keeps names and parameters in step with the
-callables.
+The chat endpoint needs this explicit schema beside the callables in `app.tools.v2`. A parity
+test keeps names and parameters in step with the callables.
 """
 
 

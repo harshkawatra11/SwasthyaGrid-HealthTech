@@ -1,4 +1,4 @@
-"""Tool set v2: 13 tools shared by the Gemini typed agent and the voice agent's LLM (Evon or Gemini through the OpenAI-compatible router).
+"""Tool set v2: 13 tools shared by the typed agent and the voice agent (Sarvam models through app.llm.router).
 
 Every tool accepts spoken names as well as ids (resolvers in `resolve.py`) and
 returns a `ToolResult`. Only `ToolResult.llm` is shown to the model: compact,
@@ -9,7 +9,6 @@ Logistics data comes through the `LogisticsQuery` and `InsightsQuery`
 protocols (`app.logistics.protocol`), so this module never imports lane A code.
 """
 
-import inspect
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -981,32 +980,3 @@ def build_tool_functions(
         "get_causal_chain": get_causal_chain,
         "get_performance": get_performance,
     }
-
-
-def build_tools(
-    district: DistrictService,
-    forecast: ForecastService,
-    recommendation: RecommendationService,
-    logistics: LogisticsQuery | None = None,
-    insights: InsightsQuery | None = None,
-) -> list[Callable[..., dict]]:
-    """Gemini-shaped tool list: same callables, but each returns only the `llm` dict.
-
-    The wrapper keeps the original parameter list and docstring (google-genai
-    introspects them) and reports `dict` as its return type.
-    """
-    tools = []
-    for fn in build_tool_functions(district, forecast, recommendation, logistics, insights).values():
-        tools.append(_llm_only(fn))
-    return tools
-
-
-def _llm_only(fn: Callable[..., ToolResult]) -> Callable[..., dict]:
-    def wrapper(*args: Any, **kwargs: Any) -> dict:
-        return fn(*args, **kwargs).llm
-
-    wrapper.__name__ = fn.__name__
-    wrapper.__qualname__ = fn.__qualname__
-    wrapper.__doc__ = fn.__doc__
-    wrapper.__signature__ = inspect.signature(fn).replace(return_annotation=dict)  # type: ignore[attr-defined]
-    return wrapper

@@ -13,7 +13,7 @@ def test_missing_facility():
 def test_ask_without_api_key(monkeypatch):
     # An empty value overrides backend/.env; popping the variable would let the
     # .env file's real key back in and leak into later tests.
-    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("SARVAM_API_KEY", "")
     response = client.post("/api/v1/ask", json={"message": "hello"})
     assert response.status_code == 503
     assert "is not configured" in response.text

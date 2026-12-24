@@ -1,7 +1,7 @@
 """Situation briefing (6.2).
 
 A non-streaming chat completion (temperature 0.3, max_tokens 400) through the LLM
-router (Gnani Evon v3.3 when EVON_BASE_URL is configured, else Gemini) turns the
+router (Sarvam 105B, with a Sarvam-hosted fallback) turns the
 compact state summary into a two sentence situation paragraph plus three to five
 bullets. Any failure, no configured provider, or a reply that mentions a number
 absent from the summary falls back to a deterministic template built from the same

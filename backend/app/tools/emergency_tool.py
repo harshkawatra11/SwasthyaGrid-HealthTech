@@ -1,5 +1,5 @@
 """
-Smart Health AI Platform — Gemini Tool: Emergency Guidance
+Smart Health AI Platform — Agent Tool: Emergency Guidance
 
 Provides first-aid steps, emergency contacts, and referral guidance.
 
@@ -200,23 +200,3 @@ def get_emergency_guidance(condition: str) -> dict:
             "⚕️ This is general guidance only. Please call emergency services immediately."
         ),
     }
-
-
-EMERGENCY_TOOL_DECLARATION = {
-    "name": "get_emergency_guidance",
-    "description": (
-        "Get first-aid guidance and emergency referral information for medical emergencies. "
-        "Use when the user describes symptoms that could be life-threatening or asks about "
-        "emergency procedures. Always direct life-threatening cases to call 108."
-    ),
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "condition": {
-                "type": "string",
-                "description": "Description of the emergency condition or symptoms.",
-            },
-        },
-        "required": ["condition"],
-    },
-}

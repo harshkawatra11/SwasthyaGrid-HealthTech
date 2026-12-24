@@ -30,7 +30,7 @@ def test_ask_answers_when_agent_is_available(monkeypatch):
     from app.api.deps import get_health_agent
     from app.core.config import get_settings
 
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key-not-real")
     get_settings.cache_clear()
     agent = MagicMock()
     agent.ask.return_value = {"answer": "ok", "tool_calls": []}

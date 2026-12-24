@@ -1,14 +1,17 @@
-"""Ordered LLM providers: Evon first when an endpoint is configured, then Gemini, then Sarvam.
+"""Ordered LLM providers, all Sarvam models on one key and endpoint.
+
+The conversations model answers first, with a Sarvam-hosted model behind it. Typed
+questions put the reasoning model in front of both.
 
 Fails over only before the first streamed delta (never mid-answer) and parks a failed
-provider for `cooldown_s` so a cold or dead Evon endpoint costs one attempt, not one per
-turn.
+provider for `cooldown_s` so an unavailable model costs one attempt, not one per turn.
 """
 
 import asyncio
 import logging
 import time
 from collections.abc import AsyncIterator, Callable
+from typing import Any
 
 from app.core.config import Settings
 from app.llm import client
@@ -16,50 +19,40 @@ from app.llm.client import ChatDelta, ChatResult, LlmProvider
 
 logger = logging.getLogger("swasthyagrid.llm")
 
-MODEL_LABELS = {"gnani-evon-v3.3": "Gnani Evon v3.3"}
-SARVAM_LABEL = "Sarvam 105B (fallback)"
+def build_providers(settings: Settings, *, agentic: bool = False) -> list[LlmProvider]:
+    """Sarvam models in order of preference. All of them share one key and endpoint.
 
+    Voice, register parsing and the briefing start with the conversations model, which does
+    not spend time reasoning. `agentic` puts the reasoning model first, for typed questions.
+    """
+    if not settings.sarvam_api_key:
+        return []
 
-def build_providers(settings: Settings) -> list[LlmProvider]:
-    evon = gemini = None
-    if settings.evon_base_url:
-        evon = LlmProvider(
-            name="evon",
-            label="Gnani Evon v3.3",
-            base_url=settings.evon_base_url,
-            model=settings.evon_model,
-            api_key=settings.evon_api_key,
-            connect_timeout=4.0,
-            extra_body={"top_p": 0.95, "chat_template_kwargs": {"enable_thinking": False}},
-        )
-    if settings.gemini_api_key:
-        model = settings.gemini_chat_model or settings.gemini_model
-        extra = {"reasoning_effort": settings.gemini_reasoning_effort} if settings.gemini_reasoning_effort else {}
-        floor = 0 if settings.gemini_reasoning_effort == "none" else 1024
-        gemini = LlmProvider(
-            name="gemini",
-            label=f"Google {model}" + (" (Evon fallback)" if evon else ""),
-            base_url=settings.gemini_openai_base_url,
-            model=model,
-            api_key=settings.gemini_api_key,
-            extra_body=extra,
-            max_tokens_floor=floor,
-        )
-    sarvam = None
-    if settings.sarvam_api_key:
-        # OpenAI-compatible. Reasoning is on by default and adds seconds to every voice
-        # reply, so it is switched off explicitly.
-        sarvam = LlmProvider(
-            name="sarvam",
-            label=SARVAM_LABEL,
+    def provider(name: str, label: str, model: str, **kw: Any) -> LlmProvider:
+        return LlmProvider(
+            name=name,
+            label=label,
             base_url=settings.sarvam_chat_base_url,
-            model=settings.sarvam_chat_model,
+            model=model,
             api_key=settings.sarvam_api_key,
             auth_header="api-subscription-key",
-            extra_body={"reasoning_effort": None},
+            **kw,
         )
-    order = [evon, gemini] if settings.llm_primary == "evon" else [gemini, evon]
-    return [p for p in [*order, sarvam] if p is not None]
+
+    conversations = provider("sarvam", "Sarvam 105B", settings.sarvam_chat_model)
+    fallback = provider(
+        settings.sarvam_fallback_model, f"{settings.sarvam_fallback_model} on Sarvam", settings.sarvam_fallback_model
+    )
+    if not agentic:
+        return [conversations, fallback]
+    reasoning = provider(
+        "sarvam-105b",
+        "Sarvam 105B (reasoning)",
+        settings.sarvam_agent_model,
+        extra_body={"reasoning_effort": settings.sarvam_agent_reasoning_effort},
+        max_tokens_floor=1024,  # reasoning tokens count towards max_tokens
+    )
+    return [reasoning, conversations, fallback]
 
 
 class LlmRouter:
@@ -132,9 +125,17 @@ class LlmRouter:
                 self._failed(p, exc)
         raise last or RuntimeError("no LLM provider configured")
 
-    def complete_sync(self, **kw) -> tuple[ChatResult, LlmProvider]:
+    def complete_sync(self, *, budget_s: float | None = None, **kw) -> tuple[ChatResult, LlmProvider]:
+        """`budget_s` limits the whole call, so trying several providers cannot multiply the wait."""
         last: BaseException | None = None
+        started = self._clock()
+        timeout = kw.get("timeout", 20.0)
         for p in self._candidates():
+            if budget_s is not None:
+                remaining = budget_s - (self._clock() - started)
+                if remaining <= 1:
+                    break
+                kw["timeout"] = min(timeout, remaining)
             try:
                 return client.chat_completion_sync(provider=p, **kw), p
             except Exception as exc:
@@ -143,5 +144,5 @@ class LlmRouter:
         raise last or RuntimeError("no LLM provider configured")
 
 
-def build_router(settings: Settings) -> LlmRouter:
-    return LlmRouter(build_providers(settings))
+def build_router(settings: Settings, *, agentic: bool = False) -> LlmRouter:
+    return LlmRouter(build_providers(settings, agentic=agentic))

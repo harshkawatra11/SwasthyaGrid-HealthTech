@@ -197,7 +197,7 @@ class _FakeRouter:
     """Stands in for `LlmRouter.complete_sync`. `configured=False` reproduces
     "no key": the service falls back to the template without calling it."""
 
-    def __init__(self, reply, model: str = "gnani-evon-v3.3", configured: bool = True):
+    def __init__(self, reply, model: str = "sarvam-105b-conversations", configured: bool = True):
         self.reply = reply
         self.model = model
         self.configured = configured
@@ -212,7 +212,7 @@ class _FakeRouter:
         return ChatResult(content=self.reply, tool_calls=None, finish_reason="stop"), _FakeProvider(self.model)
 
 
-def _service(reply, clock=None, key="key-not-real", model: str = "gnani-evon-v3.3"):
+def _service(reply, clock=None, key="key-not-real", model: str = "sarvam-105b-conversations"):
     from app.services.briefing_service import BriefingService
 
     router = _FakeRouter(reply, model=model, configured=bool(key))
@@ -224,7 +224,7 @@ def test_briefing_parses_llm_reply_and_sends_the_contract(client):
     summary = _summary(client)
     svc, calls = _service(REPLY)
     out = svc.briefing(summary, 1)
-    assert out["model"] == "gnani-evon-v3.3" and out["cached"] is False
+    assert out["model"] == "sarvam-105b-conversations" and out["cached"] is False
     assert out["text"].startswith("Rajasthan has 40 facilities")
     assert out["bullets"][0] == "PHC Kota-4 needs attention on stock" and len(out["bullets"]) == 3
     payload = calls[0]
@@ -233,24 +233,22 @@ def test_briefing_parses_llm_reply_and_sends_the_contract(client):
     assert '"totals"' in payload["messages"][1]["content"]
 
 
-def test_briefing_falls_back_to_gemini_when_evon_fails(client, monkeypatch):
-    """A real LlmRouter (Evon first, Gemini fallback) answers through Gemini
-    when Evon errors; the briefing's `model` names whichever one answered."""
+def test_briefing_falls_back_to_the_second_model(client, monkeypatch):
+    """A real LlmRouter answers through the fallback model when the first errors;
+    the briefing's `model` names whichever one answered."""
     from app.core.config import get_settings
     from app.llm import client as llm_client
     from app.llm.client import ChatResult
     from app.llm.router import LlmRouter
     from app.services.briefing_service import BriefingService
 
-    settings = get_settings().model_copy(
-        update={"evon_base_url": "http://localhost:8000/v1", "gemini_api_key": "test-key"}
-    )
+    settings = get_settings().model_copy(update={"sarvam_api_key": "test-key"})
 
     def fake_sync(*, provider, **kw):
-        if provider.name == "evon":
+        if provider.name == "sarvam":
             from app.llm.client import LlmHTTPError
 
-            raise LlmHTTPError(503, "down", provider="evon")
+            raise LlmHTTPError(503, "down", provider="sarvam")
         return ChatResult(content=REPLY, tool_calls=None, finish_reason="stop")
 
     monkeypatch.setattr(llm_client, "chat_completion_sync", fake_sync)
@@ -259,7 +257,7 @@ def test_briefing_falls_back_to_gemini_when_evon_fails(client, monkeypatch):
     router = LlmRouter(build_providers(settings))
     svc = BriefingService(settings, None, _Logistics(), router)
     out = svc.briefing(_summary(client), 1)
-    assert out["model"] == settings.gemini_model
+    assert out["model"] == settings.sarvam_fallback_model
 
 
 def test_briefing_cache_hit_and_expiry(client):

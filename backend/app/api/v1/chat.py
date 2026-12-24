@@ -11,9 +11,9 @@ router = APIRouter(prefix="/api/v1", tags=["ask"])
 @router.post("/ask", response_model=AskResponse)
 def ask(body: AskRequest, agent: HealthAgent = Depends(get_health_agent)):
     settings = get_settings()
-    if not settings.gemini_api_key:
+    if not settings.sarvam_api_key:
         raise HTTPException(
             status_code=503,
-            detail="Ask SwasthyaGrid is currently unavailable. GEMINI_API_KEY is not configured on the server."
+            detail="Ask SwasthyaGrid is currently unavailable. SARVAM_API_KEY is not configured on the server."
         )
     return agent.ask(body.message)
