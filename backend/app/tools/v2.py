@@ -897,6 +897,7 @@ def build_tool_functions(
         ]
         llm = {
             "scope": ctx.dname(did),
+            "vehicles_total": sum(vehicles.values()),
             "vehicles": vehicles,
             "drivers_on_shift": drivers,
             "queued_shipments": len(queued),

@@ -53,3 +53,12 @@ def test_resolve_facility_restricts_to_district():
 
 def test_resolve_facility_no_match():
     assert resolve_facility("zzzz qqqq").matches == []
+
+
+def test_names_a_place_only_for_our_own_data():
+    from app.tools.resolve import names_a_place
+
+    for text in ("पीएचसी कोटा दो का हाल क्या है?", "जयपुर जिले की जानकारी", "Find PHC number 4.", "Kota mein kya haal hai?"):
+        assert names_a_place(text), text
+    for text in ("What does a PHC do?", "What is ORS used for?", "Which district needs attention first?", "कोई दो दवाइयाँ बताओ"):
+        assert not names_a_place(text), text

@@ -42,6 +42,7 @@ def run_tool_loop(
     message: str,
     schemas: list[dict[str, Any]],
     functions: dict[str, Callable[..., Any]],
+    first_tool_choice: str = "auto",
     clock: Callable[[], float] = time.monotonic,
 ) -> tuple[str, list[str]]:
     """Returns (answer, names of the tools used). Raises when no answer could be produced."""
@@ -59,7 +60,7 @@ def run_tool_loop(
         result, _ = router.complete_sync(
             messages=messages,
             tools=schemas,
-            tool_choice="none" if final else "auto",
+            tool_choice="none" if final else first_tool_choice if round_no == 0 else "auto",
             max_tokens=1200,
             temperature=0.2,
             timeout=CALL_TIMEOUT_S,

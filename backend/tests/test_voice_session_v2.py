@@ -71,7 +71,7 @@ async def test_tool_path_emits_full_frame_sequence(monkeypatch):
     assert end["metrics"]["finalToFirstAudioMs"] is not None
     assert kinds.index("tool") < kinds.index("reply_delta") < kinds.index("reply") < kinds.index("turn_end")
 
-    assert [c["tool_choice"] for c in script.calls] == ["auto", "none"]
+    assert [c["tool_choice"] for c in script.calls] == ["required", "none"]  # the question names Kota
     second = script.calls[1]["messages"]
     assert second[0]["content"] == "SYSTEM"
     assert second[1]["role"] == "system" and second[1]["content"].startswith("Context: scope is")

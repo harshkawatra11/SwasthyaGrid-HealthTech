@@ -75,6 +75,23 @@ def normalize(text: str) -> str:
     return " ".join(tokens)
 
 
+_DISTRICT_TOKENS = frozenset(normalize(a).split()[0] for a in _DISTRICT_ALIASES)
+
+
+def names_a_place(text: str) -> bool:
+    """True when a question names one of our districts, or a PHC or CHC by number.
+
+    Such a question needs live data, so the caller makes the model use a tool. Left to
+    choose, it sometimes described a facility without looking it up.
+    """
+    tokens = set(normalize(text).split())
+    if tokens & _DISTRICT_TOKENS:
+        return True
+    # Latin "do" is far more often the English verb than Hindi two ("What does a PHC do?").
+    numbers = normalize(" ".join(t for t in text.split() if t.lower().strip("?.,!") != "do"))
+    return bool(tokens & {"phc", "chc"}) and any(t.isdigit() for t in numbers.split())
+
+
 @dataclass
 class FacilityMatch:
     id: str

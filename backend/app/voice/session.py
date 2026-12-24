@@ -38,7 +38,7 @@ from app.register.service import RegisterService, reply_intent
 from app.services.district_service import DistrictService
 from app.services.forecast_service import ForecastService
 from app.services.recommendation_service import RecommendationService
-from app.tools.resolve import resolve_district, resolve_facility
+from app.tools.resolve import names_a_place, resolve_district, resolve_facility
 from app.tools.schemas import TOOL_SCHEMAS
 from app.tools.v2 import ToolResult, build_tool_functions, tool_label
 from app.voice import fillers, sarvam_stt
@@ -502,7 +502,10 @@ class VoiceSession:
         turn_msgs: list[dict[str, Any]] = []
         stream_planning = bool(self.settings.llm_stream_with_tools)
         content, calls = await self._call_llm(
-            run, self._messages(turn_msgs), tool_choice="auto", stream=stream_planning
+            run,
+            self._messages(turn_msgs),
+            tool_choice="required" if names_a_place(turn.text) else "auto",
+            stream=stream_planning,
         )
         while calls and run.rounds < MAX_TOOL_ROUNDS:
             run.rounds += 1
@@ -622,7 +625,7 @@ class VoiceSession:
                 async with asyncio.timeout(LLM_TIMEOUT_S):
                     if stream:
                         return await self._stream_once(run, messages, tool_choice)
-                    return await self._complete_once(run, messages)
+                    return await self._complete_once(run, messages, tool_choice)
             except LlmHTTPError as exc:
                 if attempt == 0 and self._retryable(exc) and self.turns.is_current(run.turn):
                     delay = DEFAULT_RETRY_DELAY_S if exc.retry_after is None else exc.retry_after
@@ -668,10 +671,12 @@ class VoiceSession:
         return "".join(parts), calls
 
     async def _complete_once(
-        self, run: _Run, messages: list[dict[str, Any]]
+        self, run: _Run, messages: list[dict[str, Any]], tool_choice: str
     ) -> tuple[str, list[dict[str, Any]]]:
         assert self.llm is not None
-        result = await self.llm.chat_completion(messages=messages, tools=TOOL_SCHEMAS)
+        result = await self.llm.chat_completion(
+            messages=messages, tools=TOOL_SCHEMAS, tool_choice=tool_choice
+        )
         content = (result.content or "").strip()
         calls = list(result.tool_calls or [])
         if content and run.first_token_at is None:

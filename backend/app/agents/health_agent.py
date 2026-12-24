@@ -20,6 +20,7 @@ from app.prompts.system_prompt import SYSTEM_PROMPT
 from app.services.district_service import DistrictService
 from app.services.forecast_service import ForecastService
 from app.services.recommendation_service import RecommendationService
+from app.tools.resolve import names_a_place
 from app.tools.schemas import TOOL_SCHEMAS
 from app.tools.v2 import build_tool_functions
 
@@ -59,6 +60,7 @@ class HealthAgent:
                 system=SYSTEM_PROMPT,
                 message=message,
                 schemas=TOOL_SCHEMAS,
+                first_tool_choice="required" if names_a_place(message) else "auto",
                 functions=self.functions,
             )
         except Exception:

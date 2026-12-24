@@ -50,6 +50,7 @@ def test_one_tool_call_then_an_answer():
     router = ScriptedRouter(_calls("get_district_briefing", {"district": "Kota"}), _answer("Kota is fine."))
     out = _agent(router).ask("How is Kota?")
     assert out == {"answer": "Kota is fine.", "tool_calls": ["get_district_briefing"], "confidence": 90}
+    assert [c["tool_choice"] for c in router.calls] == ["required", "auto"]  # Kota was named
     tool_message = router.calls[1]["messages"][-1]
     assert tool_message["role"] == "tool" and tool_message["tool_call_id"] == "call_1"
     assert json.loads(tool_message["content"])["district"] == "Kota"
