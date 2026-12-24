@@ -78,7 +78,7 @@ export async function fetchJson<T>(path: string, init: FetchInit = {}): Promise<
       ...rest,
       headers: {
         Accept: "application/json",
-        ...(rest.body ? { "Content-Type": "application/json" } : {}),
+        ...(rest.body && !(rest.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...headers,
       },
       signal: ctrl.signal,

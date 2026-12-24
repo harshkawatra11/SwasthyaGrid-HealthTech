@@ -93,6 +93,10 @@ describe("register helpers", () => {
   });
 
   it("names the model when it parsed the entry", () => {
-    expect(parserLabel("llm:Sarvam 105B (fallback)")).toBe("Parsed by Sarvam 105B (fallback)");
+    expect(parserLabel("llm:gemma4 on Sarvam")).toBe("Parsed by gemma4 on Sarvam");
+  });
+
+  it("names Document AI when the entry was read from a photo", () => {
+    expect(parserLabel("scan:Sarvam Document AI")).toBe("Read by Sarvam Document AI");
   });
 });

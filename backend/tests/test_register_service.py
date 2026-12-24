@@ -133,7 +133,7 @@ def test_rest_draft_commit_history_round_trip(service):
 @pytest.mark.anyio
 async def test_voice_register_mode_drafts_reads_back_and_commits_on_haan(service):
     session, frames, tts = make_session(
-        tools={}, tts=FakeTts(), gemini_api_key=None, evon_base_url=None, sarvam_api_key=None
+        tools={}, tts=FakeTts(), sarvam_api_key=None
     )
     session.register, session.register_facility = service, KOTA
     before = _units(service, ARV)
@@ -157,7 +157,7 @@ async def test_voice_register_mode_drafts_reads_back_and_commits_on_haan(service
 
 @pytest.mark.anyio
 async def test_voice_register_cancel_writes_nothing(service):
-    session, frames, _ = make_session(tools={}, gemini_api_key=None, evon_base_url=None)
+    session, frames, _ = make_session(tools={}, sarvam_api_key=None)
     session.register, session.register_facility = service, KOTA
     before = _units(service, ARV)
     for text in ("ARV 10 issued", "nahi"):
@@ -169,7 +169,7 @@ async def test_voice_register_cancel_writes_nothing(service):
 
 @pytest.mark.anyio
 async def test_discard_on_screen_means_a_later_haan_saves_nothing(service):
-    session, frames, _ = make_session(tools={}, gemini_api_key=None, evon_base_url=None)
+    session, frames, _ = make_session(tools={}, sarvam_api_key=None)
     session.register, session.register_facility = service, KOTA
     before = _units(service, ARV)
     turn = await session.turns.start_turn("ARV 10 issued", "en-IN")
@@ -183,7 +183,7 @@ async def test_discard_on_screen_means_a_later_haan_saves_nothing(service):
 
 @pytest.mark.anyio
 async def test_confirm_with_nothing_writable_keeps_the_draft_and_says_why(service):
-    session, frames, _ = make_session(tools={}, gemini_api_key=None, evon_base_url=None)
+    session, frames, _ = make_session(tools={}, sarvam_api_key=None)
     session.register, session.register_facility = service, KOTA
     turn = await session.turns.start_turn("kya karen 23 mein 20 strip aaye", "hi-IN")
     await turn.task

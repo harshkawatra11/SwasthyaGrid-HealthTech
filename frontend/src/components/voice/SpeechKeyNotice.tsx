@@ -8,6 +8,7 @@ export interface SpeechStatus {
   speech: { stt: string; tts: string }[];
   llm: string[];
   parser: string;
+  scan?: boolean;
 }
 
 export function useSpeechStatus() {
@@ -27,7 +28,7 @@ export function SpeechKeyNotice({ keySet }: { keySet?: boolean }) {
       className="flex items-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 py-2 text-[12px] text-text"
     >
       <KeyRound size={14} className="shrink-0 text-muted" aria-hidden />
-      Speech key not set: typed questions still work. Set GNANI_API_KEY or SARVAM_API_KEY on the server.
+      Speech key not set: typed questions still work. Set SARVAM_API_KEY on the server.
     </p>
   );
 }

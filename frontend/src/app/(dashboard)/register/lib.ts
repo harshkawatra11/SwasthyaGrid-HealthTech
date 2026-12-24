@@ -22,6 +22,30 @@ export const commitDraft = (draftId: string, lines: RegisterLine[]) =>
     timeoutMs: TIMEOUT_MS,
   });
 
+type ScanState = { status: "processing" | "ready"; draft: RegisterDraft | null };
+
+const SCAN_POLL_MS = 3000;
+const SCAN_LIMIT_MS = 90000;
+
+/** Sends a photo of a register page and waits for the draft. Nothing is saved by this. */
+export async function scanPage(facilityId: string, file: File, pollMs = SCAN_POLL_MS): Promise<RegisterDraft> {
+  const form = new FormData();
+  form.set("facility_id", facilityId);
+  form.set("file", file);
+  const { job_id } = await fetchJson<{ job_id: string }>(`${BASE}/scan`, {
+    method: "POST",
+    body: form,
+    timeoutMs: 45000,
+  });
+  const deadline = Date.now() + SCAN_LIMIT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, pollMs));
+    const state = await fetchJson<ScanState>(`${BASE}/scan/${encodeURIComponent(job_id)}`, { timeoutMs: TIMEOUT_MS });
+    if (state.status === "ready" && state.draft) return state.draft;
+  }
+  throw new Error("Reading the page took too long. Please try again or speak the entry.");
+}
+
 export function useRegisterHistory(facilityId: string | undefined) {
   return useSWR<{ entries: CommitResult[] }>(
     facilityId ? `${BASE}/history?facility_id=${encodeURIComponent(facilityId)}` : null,

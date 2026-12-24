@@ -103,6 +103,12 @@ _SEPARATORS = re.compile(r"[,;।.\n]+| aur | and | phir | और ", re.IGNORECA
 
 # Names heard for each catalogue medicine, beyond the aliases the voice agent uses.
 _REGISTER_ALIASES = {
+    "एंटी स्नेक वेनम": "Anti-Snake Venom (ASV)", "स्नेक वेनम": "Anti-Snake Venom (ASV)",
+    "एंटी वेनम": "Anti-Snake Venom (ASV)", "एएसवी": "Anti-Snake Venom (ASV)",
+    "anti venom": "Anti-Snake Venom (ASV)", "antivenom": "Anti-Snake Venom (ASV)",
+    "एंटी रेबीज": "Anti-Rabies Vaccine (ARV)", "एआरवी": "Anti-Rabies Vaccine (ARV)",
+    "पीसीएम": "Paracetamol", "एड्रेनालिन": "Adrenaline (Epinephrine)",
+    "टिटनेस": "Tetanus Toxoid (TT)", "टेटनस": "Tetanus Toxoid (TT)",
     "paracetamol": "Paracetamol", "pcm": "Paracetamol", "पेरासिटामोल": "Paracetamol",
     "पैरासिटामोल": "Paracetamol", "ओआरएस": "ORS", "o r s": "ORS", "a r v": "Anti-Rabies Vaccine (ARV)",
     "anti rabies vaccine": "Anti-Rabies Vaccine (ARV)", "anti rabies": "Anti-Rabies Vaccine (ARV)",

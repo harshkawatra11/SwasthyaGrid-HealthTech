@@ -10,6 +10,7 @@ const FIELDS = [
 ] as const;
 
 export function parserLabel(parser: string): string {
+  if (parser.startsWith("scan:")) return `Read by ${parser.slice(5)}`;
   return parser.startsWith("llm:") ? `Parsed by ${parser.slice(4)}` : "Parsed by the built-in rules";
 }
 
@@ -17,6 +18,7 @@ export function DraftCard({
   draft,
   lines,
   busy,
+  spoken = false,
   onChange,
   onConfirm,
   onDiscard,
@@ -24,6 +26,8 @@ export function DraftCard({
   draft: RegisterDraft;
   lines: RegisterLine[];
   busy: boolean;
+  /** The voice session holds this draft, so a spoken confirm saves it. */
+  spoken?: boolean;
   onChange: (lines: RegisterLine[]) => void;
   onConfirm: () => void;
   onDiscard: () => void;
@@ -35,7 +39,9 @@ export function DraftCard({
         <h2 className="text-[14px] font-semibold text-text">Draft for {draft.facility_name}</h2>
         <span className="text-[12px] text-muted">{parserLabel(draft.parser)}</span>
       </header>
-      <p className="px-4 pt-2 text-[12px] text-muted">Heard: “{draft.transcript}”</p>
+      <p className="px-4 pt-2 text-[12px] text-muted">
+        {draft.parser.startsWith("scan:") ? `From the photo: ${draft.transcript}` : <>Heard: “{draft.transcript}”</>}
+      </p>
       {lines.length === 0 ? (
         <p className="px-4 py-4 text-[13px] text-text">No stock lines were heard. Say the entry again.</p>
       ) : (
@@ -111,7 +117,7 @@ export function DraftCard({
           <X size={15} aria-hidden />
           Discard
         </button>
-        <span className="text-[12px] text-muted">Nothing is written until you confirm. You can also say “haan, confirm”.</span>
+        <span className="text-[12px] text-muted">Nothing is written until you confirm.{spoken && " You can also say “haan, confirm”."}</span>
       </footer>
     </section>
   );

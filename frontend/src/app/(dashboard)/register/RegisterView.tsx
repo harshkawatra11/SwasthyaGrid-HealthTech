@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Mic } from "lucide-react";
+import { Camera, Mic } from "lucide-react";
 import { useSWRConfig } from "swr";
 import { Select } from "@/components/ds/Select";
 import { useSpeechStatus } from "@/components/voice/SpeechKeyNotice";
@@ -11,6 +11,7 @@ import { DraftCard } from "./DraftCard";
 import {
   commitDraft,
   draftFromText,
+  scanPage,
   useRegisterHistory,
   type CommitResult,
   type RegisterDraft,
@@ -41,6 +42,8 @@ export function RegisterView() {
   const [saved, setSaved] = useState<CommitResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const scanRun = useRef(0);
   const held = useRef(false);
   // The socket state keeps its last draft and result, so each is applied only once.
   const seen = useRef<{ draft?: string; result?: string }>({});
@@ -112,6 +115,23 @@ export function RegisterView() {
     }
   }
 
+  async function scan(file: File | undefined) {
+    if (!file || !facilityId) return;
+    const run = ++scanRun.current;
+    setScanning(true);
+    setError(null);
+    try {
+      const next = await scanPage(facilityId, file);
+      if (run !== scanRun.current) return; // the facility changed while the page was being read
+      setSaved(null);
+      show(next);
+    } catch (e) {
+      if (run === scanRun.current) setError(e instanceof Error ? e.message : "Could not read that page");
+    } finally {
+      if (run === scanRun.current) setScanning(false);
+    }
+  }
+
   async function confirm() {
     if (!draft) return;
     setBusy(true);
@@ -135,7 +155,7 @@ export function RegisterView() {
         <div>
           <p className="eyebrow">Command</p>
           <h1 className="text-[18px] font-semibold leading-tight text-text">Voice register</h1>
-          <p className="text-[13px] text-muted">Speak the day’s stock register in Hindi, Hinglish or English.</p>
+          <p className="text-[13px] text-muted">Speak, photograph or type the day’s stock register.</p>
         </div>
         <Select
           ariaLabel="Facility"
@@ -143,6 +163,8 @@ export function RegisterView() {
           placeholder="Choose a PHC or CHC"
           onValueChange={(id) => {
             client.stop();
+            scanRun.current += 1;
+            setScanning(false);
             show(null);
             setSaved(null);
             setPicked(id);
@@ -158,7 +180,7 @@ export function RegisterView() {
             : "Checking providers"
           : speech.length === 0
             ? "Speech key not set: typed entries still work."
-            : `Speech: ${voice.stack?.stt ?? speech[0].stt}${speech.length > 1 ? " (Sarvam fallback ready)" : ""}.`}
+            : `Speech: ${voice.stack?.stt ?? speech[0].stt}${speech.length > 1 ? " (fallback ready)" : ""}.`}
         {status.data && ` Parser: ${status.data.llm.length ? `${status.data.llm[0]}, rules as fallback` : "built-in rules (no model key set)"}.`}
       </p>
 
@@ -188,6 +210,34 @@ export function RegisterView() {
               {voice.caption ?? live ?? (voice.status === "connected" ? "Listening when held" : "")}
             </p>
           </div>
+
+          {status.data?.scan && (
+            <div className="rounded-md border border-border bg-surface-1 p-3">
+              <label
+                className={`flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-border-strong text-[13px] font-medium text-text focus-within:ring-2 hover:bg-surface-2 ${scanning || !facilityId ? "pointer-events-none opacity-40" : ""}`}
+              >
+                <Camera size={16} aria-hidden />
+                {scanning ? "Reading the page" : "Scan the paper register"}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  aria-label="Scan the paper register"
+                  className="sr-only"
+                  disabled={scanning || !facilityId}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    void scan(file);
+                  }}
+                />
+              </label>
+              <p role="status" className="mt-1 text-[11px] text-muted">
+                {scanning
+                  ? "Sarvam Document AI is reading each row. This can take a minute."
+                  : "Photograph only the stock page, with no patient names. You check every row before it is saved."}
+              </p>
+            </div>
+          )}
 
           <form
             className="rounded-md border border-border bg-surface-1 p-3"
@@ -238,6 +288,7 @@ export function RegisterView() {
               draft={draft}
               lines={lines}
               busy={busy}
+              spoken={voice.registerDraft?.draft_id === draft.draft_id}
               onChange={(next) => {
                 setLines(next);
                 client.sendRegisterLines(draft.draft_id, next);

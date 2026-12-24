@@ -145,21 +145,35 @@ class RegisterService:
         language = language if language and language != "auto" else (
             "hi-IN" if any("ऀ" <= c <= "ॿ" for c in transcript) else "en-IN"
         )
+        return self._new_draft(
+            {**facility, "id": facility_id}, lines, transcript=transcript.strip(), language=language, used=used
+        )
+
+    def _new_draft(
+        self, facility: dict, lines: list[RegisterLine], *, transcript: str, language: str, used: str
+    ) -> RegisterDraft:
         with self._lock:
             self._expire()
-            self._preview(facility_id, lines)
+            self._preview(facility["id"], lines)
             draft = RegisterDraft(
                 draft_id=uuid.uuid4().hex[:12],
-                facility_id=facility_id,
+                facility_id=facility["id"],
                 facility_name=facility["name"],
                 lines=lines,
-                transcript=transcript.strip(),
+                transcript=transcript,
                 language=language,
                 parser=used,
                 read_back=read_back(lines, language),
             )
             self._drafts[draft.draft_id] = _Stored(draft, self.clock())
         return draft
+
+    def draft_from_lines(self, facility_id: str, lines: list[RegisterLine], *, source: str) -> RegisterDraft:
+        """A draft whose lines were read from a page instead of heard."""
+        facility = {**self.repo.facility(facility_id), "id": facility_id}
+        return self._new_draft(
+            facility, lines, transcript=f"Register page, {len(lines)} rows", language="en-IN", used=source
+        )
 
     def update(self, draft_id: str, lines: list[RegisterLine]) -> RegisterDraft:
         """Keep on-screen edits, so a spoken "confirm" saves them."""
