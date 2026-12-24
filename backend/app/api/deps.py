@@ -98,6 +98,21 @@ def get_register_service() -> RegisterService:
 
 
 @lru_cache
+def get_triage_service():
+    from app.services.triage_service import TriageService
+
+    repo = get_district_repository()
+    return TriageService(get_settings(), lambda facility_id: repo.facility(facility_id)["name"])
+
+
+@lru_cache
+def get_scan_service():
+    from app.register.scan import ScanService
+
+    return ScanService(get_settings(), get_register_service())
+
+
+@lru_cache
 def get_briefing_service():
     from app.services.briefing_service import BriefingService
 

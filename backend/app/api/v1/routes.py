@@ -6,6 +6,7 @@ from app.api.deps import (
     get_insights_service,
     get_logistics_service,
     get_recommendation_service,
+    get_triage_service,
 )
 from app.api.v1 import register
 from app.impact.model import compute as compute_impact_model
@@ -22,6 +23,7 @@ from app.services.district_service import DistrictService
 from app.services.forecast_service import ForecastService
 from app.services.insights_service import InsightsService
 from app.services.recommendation_service import RecommendationService
+from app.services.triage_service import TriageService
 
 router = APIRouter(prefix="/api/v1", tags=["district"])
 router.include_router(register.router)
@@ -127,6 +129,17 @@ def list_recommendations(
             status=status, district_id=district_id, type=type, priority=priority
         )
     }
+
+
+@router.get("/recommendations/triage")
+def triage_recommendations(
+    district_id: str | None = None,
+    rec_svc: RecommendationService = Depends(get_recommendation_service),
+    _booted: LogisticsService = Depends(get_logistics_service),
+    triage: TriageService = Depends(get_triage_service),
+):
+    """Which pending deliveries Sarvam Prism would send first. Advice only: no record changes."""
+    return triage.triage(rec_svc.list(status="pending", district_id=district_id))
 
 
 def _resolved(rec: dict, logistics: LogisticsService, with_shipment: bool) -> dict:

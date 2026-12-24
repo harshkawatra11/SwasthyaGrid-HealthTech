@@ -10,10 +10,12 @@ import { Chip } from "@/components/ds/chip";
 import { nodeName } from "@/components/command/Actions";
 import { useEntityIndex } from "@/lib/entity-index";
 import type { Facility, MedicineForecast, RecommendationV2, ShipmentSummary, WarehouseSummary } from "@/lib/api/types";
+import { priorityVar } from "@/lib/domain";
 import { fmtDateTime, fmtDuration, fmtKm } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { ApproveAction, ModifyAction, RejectAction } from "./decision-actions";
 import { COLUMNS, chosenReason, optionsFor, plural, type ColumnId, type ConsideredOption } from "./decision-logic";
+import { triageText, type Triage } from "./triage";
 
 const TYPE_LABEL: Record<RecommendationV2["type"], string> = {
   replenishment: "Replenishment",
@@ -28,6 +30,7 @@ export type BoardContext = {
   warehouses: WarehouseSummary[];
   medicines: MedicineForecast[];
   shipments: ShipmentSummary[];
+  triage?: Triage;
 };
 
 export function DecisionBoard({ columns, ctx }: { columns: Record<ColumnId, RecommendationV2[]>; ctx: BoardContext }) {
@@ -79,6 +82,8 @@ function RecommendationCard({ rec, ctx, column }: { rec: RecommendationV2; ctx: 
   const shipment = rec.shipment_id ? ctx.shipments.find((s) => s.id === rec.shipment_id) : undefined;
   const reasons = showAll ? rec.reasons : rec.reasons.slice(0, 1);
   const stock = rec.type === "replenishment" || rec.type === "stock_transfer";
+  const opinion = column === "pending" ? ctx.triage?.byId[rec.id] : undefined;
+  const prism = opinion && triageText(opinion, ctx.triage?.compared ?? 0);
 
   return (
     <article id={rec.id} data-testid={`rec-${rec.id}`} className="scroll-mt-24 rounded-md border border-border bg-surface-1 p-2.5 shadow-[var(--inset-highlight)]">
@@ -92,6 +97,11 @@ function RecommendationCard({ rec, ctx, column }: { rec: RecommendationV2; ctx: 
         </span>
       </div>
       <h4 className="mt-1.5 text-[13px] font-semibold leading-snug text-text">{rec.subject}</h4>
+      {opinion && prism && (
+        <span className="mt-1 inline-block" title={prism.title}>
+          <Chip label={prism.label} color={opinion.above_priority ? priorityVar("high") : "var(--brand)"} size="sm" dot={false} />
+        </span>
+      )}
       <p className="mt-0.5 text-[12px] leading-snug text-muted">
         {source} to {target}
       </p>

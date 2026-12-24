@@ -10,6 +10,7 @@ import { DISTRICT_IDS, useScope } from "@/lib/scope";
 import { DecisionBoard } from "./Board";
 import { ApprovalsByDistrictCard, FunnelCard, SensitivityCard, WhatIfStrip } from "./Insights";
 import { approvalsByDistrict, boardTitle, byColumn, funnel, sensitivityGrid, whatIf } from "./decision-logic";
+import { useTriage } from "./triage";
 
 type TypeFilter = "all" | RecommendationV2["type"];
 type PriorityFilter = "all" | RecommendationV2["priority"];
@@ -34,6 +35,7 @@ export function RecommendationsPage() {
   const [type, setType] = useState<TypeFilter>("all");
   const [priority, setPriority] = useState<PriorityFilter>("all");
   const [projectOn, setProjectOn] = useState(false);
+  const triage = useTriage(scope);
 
   const recsData = useRecommendations({}).data?.recommendations;
   const facilities = useFacilities("all").data?.facilities;
@@ -46,7 +48,12 @@ export function RecommendationsPage() {
     () => scoped.filter((r) => (type === "all" || r.type === type) && (priority === "all" || r.priority === priority)),
     [scoped, type, priority],
   );
-  const columns = useMemo(() => byColumn(visible), [visible]);
+  const columns = useMemo(() => {
+    const board = byColumn(visible);
+    // The deliveries Prism would send first go to the top; the rest keep their order.
+    const place = (r: RecommendationV2) => triage.byId[r.id]?.rank ?? Infinity;
+    return { ...board, pending: [...board.pending].sort((a, b) => (place(a) === place(b) ? 0 : place(a) - place(b))) };
+  }, [visible, triage]);
   const fac = useMemo(() => (facilities ?? []).filter((f) => scope === "all" || f.district_id === scope), [facilities, scope]);
   const meds = useMemo(() => (medicines ?? []).filter((m) => scope === "all" || m.district_id === scope || fac.some((f) => f.id === m.facility_id)), [medicines, fac, scope]);
   const pendingScoped = useMemo(() => scoped.filter((r) => r.status === "pending"), [scoped]);
@@ -90,7 +97,7 @@ export function RecommendationsPage() {
             <div className="h-full min-h-0 xl:col-span-9">
               <DecisionBoard
                 columns={columns}
-                ctx={{ facilities: facilities ?? [], warehouses: warehouses ?? [], medicines: medicines ?? [], shipments: shipments ?? [] }}
+                ctx={{ facilities: facilities ?? [], warehouses: warehouses ?? [], medicines: medicines ?? [], shipments: shipments ?? [], triage }}
               />
             </div>
             <div className="flex min-h-0 flex-col gap-3 overflow-y-auto xl:col-span-3">
