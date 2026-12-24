@@ -38,7 +38,7 @@
 
 ---
 
-## Build for Bharat (Wispr Flow × Scaler): run it in one command
+## Run it in one command
 
 ```bash
 docker compose up --build
