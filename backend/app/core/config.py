@@ -10,46 +10,43 @@ class Settings(BaseSettings):
     app_name: str = "SwasthyaGrid AI"
     environment: str = "local"
 
-    gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3.5-flash-lite"
     google_maps_api_key: str | None = None
-    use_vertex_ai: bool = False
     use_secret_manager: bool = False
     google_cloud_project: str | None = None
 
-    # Gnani.ai voice (Vachana API): Prisma STT and Timbre TTS share one key.
-    gnani_api_key: str | None = None
-    gnani_stt_ws_url: str = "wss://api.vachana.ai/stt/v3/stream"
-    gnani_stt_model: str = "prisma-v2.5"
-    gnani_stt_format: str = "transcribe"  # digits instead of spelled numbers
-    gnani_tts_ws_url: str = "wss://api.vachana.ai/api/v1/tts"
-    gnani_tts_rest_url: str = "https://api.vachana.ai/api/v1/tts/inference"
-    gnani_tts_model: str = "timbre-v2.5"
-    gnani_tts_voice_en: str = "Kaveri"  # set from the Phase 0 probe
-    gnani_tts_voice_hi: str = "Nalini"
-    gnani_tts_mode: str = "ws"  # "ws" or "rest"
-    gnani_tts_sample_rate: int = 24000
-    gnani_tts_speed: float = 1.0
-
-    # Sarvam AI: speech and LLM fallback (see app.voice.providers and app.llm.router).
+    # Sarvam AI: one key covers speech, chat, Prism and Document AI.
     sarvam_api_key: str | None = None
-    sarvam_chat_base_url: str = "https://api.sarvam.ai/v1"
+    sarvam_api_base_url: str = "https://api.sarvam.ai"
+
+    # Chat. The conversations model answers voice turns; the reasoning model plans typed questions.
+    sarvam_chat_base_url: str = "https://api.sarvam.ai/v2"
     sarvam_chat_model: str = "sarvam-105b-conversations"
-    sarvam_stt_model: str = "saaras:v3-realtime"
-    sarvam_tts_model: str = "bulbul:v3"
-    sarvam_speaker: str = "simran"
+    sarvam_agent_model: str = "sarvam-105b"
+    sarvam_agent_reasoning_effort: str = "low"
+    sarvam_fallback_model: str = "gemma4"  # hosted by Sarvam on the same endpoint and key
+
+    # Speech. The legacy pair is used when the primary pair fails.
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v4-flash"
+    sarvam_speaker: str = "simran_enhi_customer"
+    sarvam_legacy_stt_model: str = "saaras:v3-realtime"
+    sarvam_legacy_tts_model: str = "bulbul:v3"
+    sarvam_legacy_speaker: str = "simran"
     sarvam_tts_mode: str = "ws"  # "ws" or "rest"
     voice_language: str = "auto"
 
-    # LLM router (OpenAI-compatible). Evon is primary whenever EVON_BASE_URL is set.
-    llm_primary: str = "evon"  # "evon" | "gemini"
-    llm_stream_with_tools: bool = True
-    evon_base_url: str | None = None  # e.g. http://localhost:8000/v1 or an HF Endpoint /v1
-    evon_api_key: str | None = None  # HF token for an Inference Endpoint; empty for local vLLM
-    evon_model: str = "gnani-evon-v3.3"  # the vLLM --served-model-name
-    gemini_openai_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai"
-    gemini_chat_model: str | None = None  # defaults to gemini_model
-    gemini_reasoning_effort: str | None = "minimal"  # lowest value Gemini accepts; "none" 400s (probed live)
+    # Prism: a second opinion on pending stock recommendations.
+    prism_enabled: bool = True
+    sarvam_prism_model: str = "sarvam-prism"
+    prism_max_per_call: int = 24
+    prism_timeout_s: float = 8.0
+
+    # Document AI: photo of a paper register page. The cap protects the account's credits.
+    register_scan_enabled: bool = True
+    register_scan_daily_cap: int = 60
+    register_scan_max_bytes: int = 10 * 1024 * 1024
+
+    llm_stream_with_tools: bool = True  # stream the planning call, which carries the tool list
 
     frontend_origins: list[str] = []  # deployed frontends; JSON list in env
 

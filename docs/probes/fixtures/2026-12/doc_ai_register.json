@@ -1,0 +1,357 @@
+{
+ "job_id": "01a2a9e9-4964-7afa-b4c7-7eb81cabd555",
+ "type": "extract",
+ "status": "completed",
+ "usage": {
+  "pages_total": 1,
+  "pages_processed": 1,
+  "pages_succeeded": 1,
+  "pages_failed": 0,
+  "pages_discarded": 0
+ },
+ "result": {
+  "rows": [
+   {
+    "medicine_name": "एंटी स्नेक वेनम",
+    "received": null,
+    "issued": 2,
+    "wasted": null
+   },
+   {
+    "medicine_name": "पैरासिटामोल",
+    "received": 120,
+    "issued": 30,
+    "wasted": null
+   },
+   {
+    "medicine_name": "ORS",
+    "received": 40,
+    "issued": 25,
+    "wasted": 3
+   },
+   {
+    "medicine_name": "मेटफॉर्मिन 500",
+    "received": 50,
+    "issued": 20,
+    "wasted": null
+   }
+  ]
+ },
+ "annotations": {
+  "rows": [
+   {
+    "medicine_name": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.09621212121212121,
+        0.41,
+        0.16136363636363638,
+        0.425
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "received": {
+     "confidence": 1,
+     "sources": []
+    },
+    "issued": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.5772727272727273,
+        0.42125,
+        0.5833333333333334,
+        0.43625
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "wasted": {
+     "confidence": 1,
+     "sources": []
+    }
+   },
+   {
+    "medicine_name": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.09545454545454546,
+        0.47375,
+        0.15303030303030302,
+        0.4875
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "received": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.3712121212121212,
+        0.48,
+        0.3893939393939394,
+        0.495
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "issued": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.5765151515151515,
+        0.485,
+        0.5886363636363636,
+        0.5
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "wasted": {
+     "confidence": 1,
+     "sources": []
+    }
+   },
+   {
+    "medicine_name": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.09393939393939393,
+        0.535,
+        0.1159090909090909,
+        0.55
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "received": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.3696969696969697,
+        0.54375,
+        0.38181818181818183,
+        0.55875
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "issued": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.5757575757575758,
+        0.54875,
+        0.5878787878787879,
+        0.56375
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "wasted": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.7424242424242424,
+        0.55375,
+        0.7477272727272727,
+        0.56875
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "medicine_name": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.09393939393939393,
+        0.6,
+        0.16363636363636364,
+        0.61625
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "received": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.3696969696969697,
+        0.6075,
+        0.38106060606060604,
+        0.6225
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "issued": {
+     "confidence": 1,
+     "sources": [
+      {
+       "page_num": 1,
+       "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+       "filename": "register.jpg",
+       "bbox_norm": [
+        0.575,
+        0.6125,
+        0.5878787878787879,
+        0.6275
+       ],
+       "region_norm": [
+        0.07192424242424243,
+        0.3125,
+        0.9265606060606061,
+        0.66375
+       ]
+      }
+     ]
+    },
+    "wasted": {
+     "confidence": 1,
+     "sources": []
+    }
+   }
+  ]
+ },
+ "source_map": {
+  "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102:1": {
+   "document_id": "01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102",
+   "filename": "register.jpg"
+  }
+ },
+ "version": 1,
+ "documents": [
+  {
+   "filename": "register.jpg",
+   "page_count": 1,
+   "status": "completed",
+   "partial": false,
+   "failed_pages": [],
+   "language": "indic",
+   "source_file": {
+    "url": "https://saas-prod-akshar-uploads.s3.ap-south-1.amazonaws.com/01a07099-48c7-7686-bdbc-61e982c1073a/01a07099-48d0-7312-9ac2-2e19071bf5ed/jobs/01a2a9e9-4964-7afa-b4c7-7eb81cabd555/input/01a2a9e9-4964-7c1c-9da4-9c1a5e0cd102?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Checksum-Mode=ENABLED&X-Amz-Credential=ASIAXII5LRIZ6KC2PEX6%2F20261224%2Fap-south-1%2Fs3%2Faws4_request&X-Amz-Date=20261224T211614Z&X-Amz-Expires=6106&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJn%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCmFwLXNvdXRoLTEiRzBFAiB%2BeWeikPMchkyiYEH7E4tTgylbZn53pIX2%2FSN53SDbkgIhANdghCDRychdRelsbar4q21C%2FhtoIzlec54QSoM7TQZuKsMFCGEQABoMNDk4ODE0NjUwOTMxIgz1AU0Z1DlUwC1S8KIqoAUiRxtzAptP7E9xTc0kHW4%2FocmfEMbMv2Fg69pux5hGOWCEHqZfxoevpFJioNsCv2IXOHhl7cv1BK66CyybfjCSOQroMOe3eUiOa4DsGSwzqkUAnOkh76%2BJH7Fv6k2eP%2B%2BYWnWRX%2FyAi9u%2FZsYZCW9c9DPyByQMgKH%2FQO%2Ft%2BeChPvs1vNGOS38Sayhz8UEeWjfj2M1ut2jGJZ9sfZQOn7Fo7KQHYpig6drVx%2FEzBiHs7UiIfq8N%2B1fIm57d4xNxUBEUHr0SG5R1JrnrOdEsfIqFSv8aHcOz2TEhXSd7IQe5%2FwsqoQ2fxNTHASxgNmYdYjn8ONsooZpQ%2FzgHxsdIy1Q5dMKfje4e%2BxYhc9Mcr0euSw1FMoMk0C0XFAkTGY3ZWVNHhWFYKvUQ21O%2FVZaFrXiBZZXgz993WAZ9czJDPtktd09JQWzXLCSS8UutlXtN3RjZGAI2jbvxVNf6apxK7453Zifo%2FfVMhOyIqTFgwc3hPnH134eJoyUUVp2N4VQqVBEX2pFfZVTzhtYseROjiW9wuYlKY6QU79uVuJh5Y%2Bw143QDI1%2F%2BLWS6tCjvA7G%2BGtDUBJsZ910K8F4Q7LCUo%2FRqvJc9cp2gfK9iE0NocsJE0HHwLHYvJ2iAaF1lkJnot%2FpZVCcWtWRLARQ9zrTUF0yVUQZ4Y59JPs9tCj14DwfE4j3UxpOqFvk4tuorbjZy%2Fg0VHZkb804i%2F5JJC%2BG7%2B%2BYgvooBXRoupKF49IYEdwLlGnWy4Xx%2Bg4BpypVLm7MC%2FQjAtWqqibz4apH39u0Ir80RZ%2BAX6pHRqs8lV%2BwBgyg2yz9TvcCQfjSjPS8EmN8Mv%2Ba6nKNpMYhsSBISDAsol%2Bqf2sslgLpqqIpmfwBOsuTwSc9QWzkeijIThvw%2BIjC7el8w46C12QY6kAGVHbqzLHB2KrxSKaBEVyjm9qRphvt1iJGGZbuHi1j8o82nkJat0Dhv%2FF0Iibql7HCadCQ8KDKjbRjTVkCDguBcnBOlIcui912xZipUkEzghS3PJ0CoSzQPlegV7iV%2F%2BUF%2B54aN8eGOCyKZjJzGjHfLMGdLDTqQYaZbboizryM%2FzFR1NUPgbs6Y9LxaTpK%2FWVo%3D&X-Amz-SignedHeaders=host&x-id=GetObject&X-Amz-Signature=51882dbddf6b08659f5d7476df9fdfcec652e14e6fea4bfd912b98af74edd9d6",
+    "expires_at": "2026-12-24T22:58:01Z"
+   }
+  }
+ ],
+ "mode": {
+  "requested": "basic",
+  "ran": "basic"
+ }
+}

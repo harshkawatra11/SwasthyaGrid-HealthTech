@@ -1,4 +1,4 @@
-"""VoiceSession protocol 2 with all LLM and Gnani calls mocked."""
+"""VoiceSession protocol 2 with all LLM and speech calls mocked."""
 
 import asyncio
 import logging
@@ -440,17 +440,14 @@ async def test_ptt_up_flushes_stt_and_down_stops_the_assistant(monkeypatch):
 
 @pytest.mark.anyio
 async def test_stt_events_drive_vad_and_coalesced_turns(monkeypatch):
-    """Gnani sends no partial transcripts: each `transcript` event is final, so
-    the session treats it both as the instant text shown to the officer (a
-    `partial` frame) and as the signal fed to the turn coalescer."""
+    """Each `transcript.final` event is treated both as the instant text shown to
+    the officer (a `partial` frame) and as the signal fed to the turn coalescer."""
     _use(monkeypatch, ChatScript([text_delta("Answer.")]))
     session, frames, _ = make_session(tools={})
-    await session._on_stt_event({"type": "speech_start"})
-    await session._on_stt_event({"type": "processing"})
-    await session._on_stt_event({"type": "transcript", "text": "How many", "detected_language_code": "en-IN", "is_final": True})
-    await session._on_stt_event(
-        {"type": "transcript", "text": "shipments are late", "detected_language_code": "en-IN", "is_final": True}
-    )
+    await session._on_stt_event({"event": "vad.speech_start"})
+    await session._on_stt_event({"event": "vad.speech_end"})
+    await session._on_stt_event({"event": "transcript.final", "text": "How many", "language": "en-IN"})
+    await session._on_stt_event({"event": "transcript.final", "text": "shipments are late", "language": "en-IN"})
     await asyncio.sleep(0.7)
     assert [f["state"] for f in frames.of("vad")] == ["start", "end"]
     assert [f["text"] for f in frames.of("partial")] == ["How many", "shipments are late"]
@@ -461,7 +458,7 @@ async def test_stt_events_drive_vad_and_coalesced_turns(monkeypatch):
 
 @pytest.mark.anyio
 async def test_start_sends_ready_v2_and_speaks_the_greeting(monkeypatch):
-    monkeypatch.setattr(session_mod.gnani_stt, "open_stt_socket", AsyncMock(side_effect=RuntimeError("no live STT")))
+    monkeypatch.setattr(session_mod.ChainStt, "start", AsyncMock(side_effect=RuntimeError("no live STT")))
     session, frames, _tts = make_session(tools={})
     await session.start(language="en-IN", scope="district_kota", mode="ptt", protocol=2)
     ready = frames.of("ready")[0]
@@ -489,17 +486,17 @@ async def test_speak_false_skips_tts_but_still_replies(monkeypatch):
 
 @pytest.mark.anyio
 async def test_missing_api_key_reports_fatal_error():
-    session, frames, _ = make_session(tools={}, gemini_api_key="", evon_base_url=None)
+    session, frames, _ = make_session(tools={}, sarvam_api_key="")
     await run_typed(session, "hello")
     err = frames.of("error")[0]
     assert err["fatal"] is True and err["code"] == "no_key"
-    assert "EVON_BASE_URL" in err["message"] and "GEMINI_API_KEY" in err["message"]
+    assert "SARVAM_API_KEY" in err["message"]
 
 
 def test_fake_tts_signature_matches_tts_stream():
     import inspect
 
-    from app.voice.gnani_tts import TtsStream
+    from app.voice.sarvam_tts import TtsStream
 
     for name in ("begin_turn", "say", "end_turn", "cancel_turn", "close", "voice_for"):
         assert list(inspect.signature(getattr(FakeTts, name)).parameters) == list(

@@ -1,9 +1,7 @@
-"""Sarvam TTS: REST synthesis and the streaming WebSocket (fallback speech provider).
+"""Sarvam TTS: REST synthesis and the streaming WebSocket. This is the only TTS adapter.
 
-Restored from the Sarvam integration this project shipped before the Gnani port. The
-protocol code is unchanged; the WAV header parser and `AudioChunk` are now shared with
-the Gnani adapter, and `on_failure` reports an unrecoverable sentence so the provider
-chain (app.voice.providers) can fail over.
+`on_failure` reports an unrecoverable sentence so the provider chain
+(app.voice.providers) can fail over to the previous Bulbul model.
 
 - Never hardcode a sample rate: bulbul:v2 returns 22050 Hz, bulbul:v3 24000 Hz.
 - Speaker names must be lowercase in the request body ("simran"), or it 400s.
@@ -25,7 +23,7 @@ from urllib.parse import urlencode
 import httpx
 import websockets
 
-from app.voice.gnani_tts import AudioChunk, OnAudio
+from app.voice.audio import AudioChunk, OnAudio
 from app.voice.wav import parse_wav_header
 
 logger = logging.getLogger("swasthyagrid.voice")
@@ -64,7 +62,7 @@ async def synthesize(
     target_language = "hi-IN" if language == "auto" else language
     body = {
         "text": text,
-        "target_language_code": target_language,
+        "language_code": target_language,
         "speaker": speaker.lower(),
         "model": model,
         "pace": 1.05,
@@ -243,7 +241,7 @@ class TtsStream:
                 {
                     "type": "config",
                     "data": {
-                        "target_language_code": language,
+                        "language_code": language,
                         "speaker": self.speaker,
                         "pace": 1.05,
                         "temperature": 0.45,

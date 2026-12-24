@@ -1,11 +1,11 @@
-"""Speech provider chain: Gnani first, Sarvam second. No live sockets."""
+"""Speech provider chain: the current Sarvam pair first, the previous pair second. No live sockets."""
 
 import httpx
 import pytest
 
 from app.core.config import Settings
-from app.voice import gnani_stt, sarvam_stt
-from app.voice.gnani_tts import AudioChunk, GnaniTTSError
+from app.voice import sarvam_stt, sarvam_tts
+from app.voice.audio import AudioChunk
 from app.voice.providers import (
     ChainStt,
     ChainTts,
@@ -23,47 +23,49 @@ class Rejected(Exception):
         self.response = type("R", (), {"status_code": status})()
 
 
-def chain(gnani="g-key", sarvam="s-key", clock=None):
-    settings = Settings(_env_file=None, gnani_api_key=gnani, sarvam_api_key=sarvam)
+def chain(key="s-key", clock=None):
+    settings = Settings(_env_file=None, sarvam_api_key=key)
     health = SpeechHealth(clock=clock) if clock else SpeechHealth()
     return SpeechChain(settings, health=health)
 
 
-def test_order_with_both_keys_and_with_one():
-    assert chain().candidates() == ["gnani", "sarvam"]
-    assert chain(sarvam=None).candidates() == ["gnani"]
-    assert chain(gnani=None).candidates() == ["sarvam"]
-    assert chain(gnani=None, sarvam=None).configured is False
+def test_order_with_and_without_a_key():
+    assert chain().candidates() == ["sarvam", "sarvam-legacy"]
+    assert chain(key=None).configured is False
 
 
-@pytest.mark.parametrize("status", [401, 403, 429, 500, 503])
+@pytest.mark.parametrize("status", [400, 404, 422, 429, 500, 503])
 def test_failover_statuses(status):
     assert should_failover(Rejected(status))
 
 
-def test_failover_on_connect_errors_but_not_on_bad_requests():
+@pytest.mark.parametrize("status", [401, 402, 403])
+def test_a_bad_key_or_empty_credits_does_not_switch(status):
+    assert not should_failover(Rejected(status))
+
+
+def test_failover_on_connect_errors_but_not_on_bugs():
     assert should_failover(httpx.ConnectError("refused"))
     assert should_failover(ConnectionError("reset"))
-    assert not should_failover(Rejected(400))
     assert not should_failover(ValueError("a bug"))
 
 
 def test_failed_provider_is_parked_for_60_seconds():
     now = [0.0]
     c = chain(clock=lambda: now[0])
-    c.park("gnani", "429")
-    assert c.candidates() == ["sarvam"]
+    c.park("sarvam", "429")
+    assert c.candidates() == ["sarvam-legacy"]
     now[0] = 59.0
-    assert c.candidates() == ["sarvam"]
+    assert c.candidates() == ["sarvam-legacy"]
     now[0] = 60.0
-    assert c.candidates() == ["gnani", "sarvam"]
+    assert c.candidates() == ["sarvam", "sarvam-legacy"]
 
 
 def test_every_provider_parked_still_offers_them():
     c = chain()
-    c.park("gnani", "x")
     c.park("sarvam", "x")
-    assert c.candidates() == ["gnani", "sarvam"]
+    c.park("sarvam-legacy", "x")
+    assert c.candidates() == ["sarvam", "sarvam-legacy"]
 
 
 # ---------------------------------------------------------------- speech to text
@@ -87,17 +89,16 @@ class FakeStt:
 async def _stt(monkeypatch, c, failures=None):
     opened: dict[str, dict] = {}
 
-    def opener(name):
-        async def open_socket(**kw):
-            if failures and name in failures:
-                raise failures[name]
-            opened[name] = {"handle": FakeStt(), **kw}
-            return opened[name]["handle"]
+    names = {"saaras:v4": "sarvam", "saaras:v3-realtime": "sarvam-legacy"}
 
-        return open_socket
+    async def open_socket(**kw):
+        name = names[kw["model"]]
+        if failures and name in failures:
+            raise failures[name]
+        opened[name] = {"handle": FakeStt(), **kw}
+        return opened[name]["handle"]
 
-    monkeypatch.setattr(gnani_stt, "open_stt_socket", opener("gnani"))
-    monkeypatch.setattr(sarvam_stt, "open_stt_socket", opener("sarvam"))
+    monkeypatch.setattr(sarvam_stt, "open_stt_socket", open_socket)
     events, switches = [], []
 
     async def on_event(ev):
@@ -117,37 +118,46 @@ async def _stt(monkeypatch, c, failures=None):
 @pytest.mark.anyio
 async def test_stt_open_fails_over_on_429(monkeypatch):
     c = chain()
-    handle, opened, _, _ = await _stt(monkeypatch, c, {"gnani": Rejected(429)})
-    assert handle.provider == "sarvam"
-    assert opened["sarvam"]["language"] == "auto"
-    assert c.health.is_parked("gnani")
+    handle, opened, _, _ = await _stt(monkeypatch, c, {"sarvam": Rejected(429)})
+    assert handle.provider == "sarvam-legacy"
+    assert opened["sarvam-legacy"]["language"] == "auto"
+    assert c.health.is_parked("sarvam")
 
 
 @pytest.mark.anyio
 async def test_stt_close_before_first_transcript_switches_and_replays_audio(monkeypatch):
     handle, opened, _, switches = await _stt(monkeypatch, chain())
     await handle.send_audio("AAAA")
-    assert await opened["gnani"]["on_drop"]() is True
-    assert handle.provider == "sarvam" and switches == [True]
-    assert opened["gnani"]["handle"].ended
-    assert opened["sarvam"]["handle"].audio == ["AAAA"]
+    assert await opened["sarvam"]["on_drop"]() is True
+    assert handle.provider == "sarvam-legacy" and switches == [True]
+    assert opened["sarvam"]["handle"].ended
+    assert opened["sarvam-legacy"]["handle"].audio == ["AAAA"]
 
 
 @pytest.mark.anyio
 async def test_stt_never_switches_after_the_first_transcript(monkeypatch):
     handle, opened, events, _ = await _stt(monkeypatch, chain())
-    await opened["gnani"]["on_event"]({"type": "transcript", "text": "do sau"})
-    assert await opened["gnani"]["on_drop"]() is False  # the provider reconnects itself
-    assert handle.provider == "gnani" and "sarvam" not in opened
+    await opened["sarvam"]["on_event"]({"event": "transcript.final", "text": "do sau"})
+    assert await opened["sarvam"]["on_drop"]() is False  # the provider reconnects itself
+    assert handle.provider == "sarvam" and "sarvam-legacy" not in opened
     assert events[-1].text == "do sau"
 
 
 @pytest.mark.anyio
 async def test_single_provider_reports_failure(monkeypatch):
-    handle, opened, events, _ = await _stt(monkeypatch, chain(sarvam=None))
-    assert await opened["gnani"]["on_drop"]() is False
-    await opened["gnani"]["on_failed"]()
-    assert events == ["failed"] and handle.provider == "gnani"
+    handle, opened, events, _ = await _stt(monkeypatch, chain())
+    handle._tried.add("sarvam-legacy")
+    assert await opened["sarvam"]["on_drop"]() is False
+    await opened["sarvam"]["on_failed"]()
+    assert events == ["failed"] and handle.provider == "sarvam"
+
+
+@pytest.mark.anyio
+async def test_stt_non_fatal_error_neither_switches_nor_reaches_the_session(monkeypatch):
+    handle, opened, events, switches = await _stt(monkeypatch, chain())
+    await opened["sarvam"]["on_event"]({"event": "error", "is_fatal": False, "message": "slow down"})
+    assert handle.provider == "sarvam" and "sarvam-legacy" not in opened
+    assert events == [] and switches == []
 
 
 # ---------------------------------------------------------------- text to speech
@@ -202,22 +212,22 @@ async def _speak(streams, sentences):
 
 
 @pytest.mark.anyio
-async def test_tts_replays_the_turn_on_sarvam_when_nothing_was_heard():
-    streams = {"gnani": FakeStream("gnani", fail=GnaniTTSError(429, "busy")), "sarvam": FakeStream("sarvam")}
+async def test_tts_replays_the_turn_on_the_legacy_tier_when_nothing_was_heard():
+    streams = {"sarvam": FakeStream("sarvam", fail=sarvam_tts.SarvamTTSError(429, "busy")), "sarvam-legacy": FakeStream("sarvam-legacy")}
     c, tts, heard = await _speak(streams, ["One.", "Two."])
-    assert streams["sarvam"].said == ["One.", "Two."]
-    assert heard == ["sarvam", "sarvam"]
-    assert tts.served == "sarvam" and tts.served_label == "Sarvam bulbul:v3"
-    assert c.health.is_parked("gnani")
+    assert streams["sarvam-legacy"].said == ["One.", "Two."]
+    assert heard == ["sarvam-legacy", "sarvam-legacy"]
+    assert tts.served == "sarvam-legacy" and tts.served_label == "Sarvam Bulbul v3"
+    assert c.health.is_parked("sarvam")
 
 
 @pytest.mark.anyio
 async def test_tts_does_not_switch_after_the_first_audio_chunk():
     streams = {
-        "gnani": FakeStream("gnani", fail=GnaniTTSError(503, "down"), fail_after=1),
-        "sarvam": FakeStream("sarvam"),
+        "sarvam": FakeStream("sarvam", fail=sarvam_tts.SarvamTTSError(503, "down"), fail_after=1),
+        "sarvam-legacy": FakeStream("sarvam-legacy"),
     }
     c, tts, heard = await _speak(streams, ["One.", "Two."])
-    assert streams["sarvam"].said == [] and heard == ["gnani"]
-    assert tts.served == "gnani"
-    assert c.health.is_parked("gnani")  # the next turn starts on Sarvam
+    assert streams["sarvam-legacy"].said == [] and heard == ["sarvam"]
+    assert tts.served == "sarvam"
+    assert c.health.is_parked("sarvam")  # the next turn starts on the legacy tier

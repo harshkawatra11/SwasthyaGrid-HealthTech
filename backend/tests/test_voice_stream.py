@@ -25,7 +25,7 @@ def anyio_backend():
 
 FIXTURES = Path(__file__).resolve().parents[2] / "docs" / "probes" / "fixtures"
 
-PROVIDER = LlmProvider(name="evon", label="Gnani Evon v3.3", base_url="https://x/v1", model="m", api_key="secret")
+PROVIDER = LlmProvider(name="sarvam", label="Sarvam 105B", base_url="https://x/v1", model="m", api_key="secret")
 
 
 def _client(body: str, status: int = 200, headers: dict | None = None, seen: list | None = None):
@@ -137,7 +137,7 @@ async def test_http_error_carries_status_and_retry_after():
                 pass
     assert exc.value.status_code == 429
     assert exc.value.retry_after == 2.0
-    assert exc.value.provider == "evon"
+    assert exc.value.provider == "sarvam"
 
 
 def _segment(chunks: list[str]) -> list[str]:

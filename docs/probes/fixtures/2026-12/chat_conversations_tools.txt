@@ -1,0 +1,10 @@
+data: {"id":"20261224_8d396f37-88ce-4d1e-8aef-4d108625336e","choices":[{"index":0,"delta":{"role":"assistant"},"finish_reason":null,"logprobs":null}],"created":1798147306,"model":"sarvam-105b-conversations","object":"chat.completion.chunk"}
+
+data: {"id":"20261224_8d396f37-88ce-4d1e-8aef-4d108625336e","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call-5d23bef4-629c-45b0-b3bb-965746310f06","type":"function","function":{"name":"get_district_briefing","arguments":""}}]},"finish_reason":null,"logprobs":null}],"created":1798147306,"model":"sarvam-105b-conversations","object":"chat.completion.chunk"}
+
+data: {"id":"20261224_8d396f37-88ce-4d1e-8aef-4d108625336e","choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"district\":\"Kota\"}"}}]},"finish_reason":"tool_calls","logprobs":null}],"created":1798147306,"model":"sarvam-105b-conversations","object":"chat.completion.chunk"}
+
+data: {"id":"20261224_8d396f37-88ce-4d1e-8aef-4d108625336e","choices":[],"created":1798147306,"model":"sarvam-105b-conversations","object":"chat.completion.chunk","usage":{"prompt_tokens":2235,"completion_tokens":18,"total_tokens":2253,"prompt_tokens_details":{"cached_tokens":2208},"completion_tokens_details":{"reasoning_tokens":0}}}
+
+data: [DONE]
+

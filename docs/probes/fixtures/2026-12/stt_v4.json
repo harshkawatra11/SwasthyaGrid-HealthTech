@@ -1,0 +1,449 @@
+[
+ {
+  "ending": "silence",
+  "model": "saaras:v4",
+  "keyterms": true,
+  "final": "पैरासिटामोल के 120 स्ट्रिप आए, 30 दिए।",
+  "seconds_after_release": 1.07,
+  "events": [
+   {
+    "event": "session.begin",
+    "request_id": "20261224_3e6b1380-cdbc-4df8-9b3d-3c449ec920ef",
+    "config": {
+     "model": "saaras:v4",
+     "language_code": "auto",
+     "encoding": "linear16",
+     "sample_rate": 16000,
+     "stream_type": "fast",
+     "mode": "transcribe",
+     "prompt": null,
+     "keyterms": [
+      "Paracetamol",
+      "ORS",
+      "Metformin",
+      "Anti-Snake Venom",
+      "strip",
+      "sachet",
+      "Kota",
+      "PHC"
+     ],
+     "turn_detection": "vad",
+     "threshold": 0.3,
+     "prefix_padding_ms": 300,
+     "silence_duration_ms": 500,
+     "min_speech_duration_ms": 250,
+     "return_timestamps": false
+    }
+   },
+   {
+    "event": "vad.speech_start",
+    "utterance_idx": 0,
+    "confidence": 0.94
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parace",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.28
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.6
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.888
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees tri",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.176
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.592
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees di",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees diye",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "vad.speech_end",
+    "utterance_idx": 0,
+    "confidence": 0.01,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees diye.",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   }
+  ]
+ },
+ {
+  "ending": "flush",
+  "model": "saaras:v4",
+  "keyterms": true,
+  "final": null,
+  "note": "no final within 6 s",
+  "events": [
+   {
+    "event": "session.begin",
+    "request_id": "20261224_85fd304f-86e5-4824-99df-cca169a603b5",
+    "config": {
+     "model": "saaras:v4",
+     "language_code": "auto",
+     "encoding": "linear16",
+     "sample_rate": 16000,
+     "stream_type": "fast",
+     "mode": "transcribe",
+     "prompt": null,
+     "keyterms": [
+      "Paracetamol",
+      "ORS",
+      "Metformin",
+      "Anti-Snake Venom",
+      "strip",
+      "sachet",
+      "Kota",
+      "PHC"
+     ],
+     "turn_detection": "vad",
+     "threshold": 0.3,
+     "prefix_padding_ms": 300,
+     "silence_duration_ms": 500,
+     "min_speech_duration_ms": 250,
+     "return_timestamps": false
+    }
+   },
+   {
+    "event": "vad.speech_start",
+    "utterance_idx": 0,
+    "confidence": 0.94
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parace",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.28
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.6
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.888
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees tri",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.176
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.592
+   }
+  ]
+ },
+ {
+  "ending": "burst",
+  "model": "saaras:v4",
+  "keyterms": true,
+  "final": "पैरासिटामोल के 120 स्ट्रिप आए, 30 दिए।",
+  "seconds_after_release": 0.16,
+  "events": [
+   {
+    "event": "session.begin",
+    "request_id": "20261224_acc59a2b-d31f-44f6-bff3-8f5ca7cb13fb",
+    "config": {
+     "model": "saaras:v4",
+     "language_code": "auto",
+     "encoding": "linear16",
+     "sample_rate": 16000,
+     "stream_type": "fast",
+     "mode": "transcribe",
+     "prompt": null,
+     "keyterms": [
+      "Paracetamol",
+      "ORS",
+      "Metformin",
+      "Anti-Snake Venom",
+      "strip",
+      "sachet",
+      "Kota",
+      "PHC"
+     ],
+     "turn_detection": "vad",
+     "threshold": 0.3,
+     "prefix_padding_ms": 300,
+     "silence_duration_ms": 500,
+     "min_speech_duration_ms": 250,
+     "return_timestamps": false
+    }
+   },
+   {
+    "event": "vad.speech_start",
+    "utterance_idx": 0,
+    "confidence": 0.94
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parace",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.28
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.6
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.888
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees tri",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.176
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 2.592
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees di",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "vad.speech_end",
+    "utterance_idx": 0,
+    "confidence": 0.01,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees diye",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol ke ek sau bees trip aaye tees diye.",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 3.008
+   }
+  ]
+ },
+ {
+  "ending": "burst",
+  "model": "saaras:v3-realtime",
+  "keyterms": false,
+  "final": "पैरासिटामोल के एक सौ बीस स्ट्रिप आए, तीस दिए।",
+  "seconds_after_release": 0.32,
+  "events": [
+   {
+    "event": "session.begin",
+    "request_id": "20261224_b8ea3cce-25eb-4242-8683-06fc5a693b6d",
+    "config": {
+     "model": "saaras:v3-realtime",
+     "language_code": "auto",
+     "encoding": "linear16",
+     "sample_rate": 16000,
+     "stream_type": "fast",
+     "mode": "transcribe",
+     "prompt": null,
+     "keyterms": null,
+     "turn_detection": "vad",
+     "threshold": 0.3,
+     "prefix_padding_ms": 300,
+     "silence_duration_ms": 500,
+     "min_speech_duration_ms": 250,
+     "return_timestamps": false
+    }
+   },
+   {
+    "event": "vad.speech_start",
+    "utterance_idx": 0,
+    "confidence": 0.94
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Par",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.48
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parac",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.48
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parac",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.48
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Par",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Parac",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracet",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetam",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracetamol",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 0.992
+   },
+   {
+    "event": "transcript.partial",
+    "utterance_idx": 0,
+    "text": "Paracet",
+    "language": "en-IN",
+    "speech_start_s": 0.064,
+    "speech_end_s": 1.472
+   }
+  ]
+ }
+]

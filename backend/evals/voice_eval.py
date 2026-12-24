@@ -1,8 +1,8 @@
 """Text-only accuracy eval for the voice agent (plan 7.9/7.10, B9).
 
 Drives a real `VoiceSession` directly in process: no server, no websocket, a
-fake frame sender in place of the transport. The LLM call is real (Evon v3.3
-when EVON_BASE_URL is set, else Gemini; the .env key). The district, forecast,
+fake frame sender in place of the transport. The LLM call is real (Sarvam, with
+the .env key). The district, forecast,
 recommendation, logistics and insights services are the real ones from
 `app.api.deps`, so ground truth is live data, not a fixture.
 
@@ -329,13 +329,13 @@ def load_cases(only: list[str] | None) -> list[dict[str, Any]]:
 
 async def main_async(only: list[str] | None) -> int:
     settings = get_settings()
-    if not settings.gnani_api_key:
-        print("GNANI_API_KEY is not set (backend/.env); aborting.")
+    if not settings.sarvam_api_key:
+        print("SARVAM_API_KEY is not set (backend/.env); aborting.")
         return 2
     from app.api import deps as _deps
 
     if not _deps.get_llm_router().configured:
-        print("No LLM is configured (set EVON_BASE_URL or GEMINI_API_KEY in backend/.env); aborting.")
+        print("No LLM is configured (set SARVAM_API_KEY in backend/.env); aborting.")
         return 2
 
     cases = load_cases(only)

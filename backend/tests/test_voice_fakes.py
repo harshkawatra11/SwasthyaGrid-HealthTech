@@ -1,4 +1,4 @@
-"""Shared fakes for the voice session tests. No live LLM or Gnani calls."""
+"""Shared fakes for the voice session tests. No live LLM or speech calls."""
 
 import asyncio
 import base64
@@ -10,8 +10,8 @@ from app.llm import client as llm_client
 from app.llm.client import ChatDelta
 from app.llm.router import LlmRouter, build_providers
 from app.tools.v2 import ToolResult
-from app.voice import gnani_tts
-from app.voice.gnani_tts import AudioChunk
+from app.voice.audio import AudioChunk
+from app.voice.sarvam_tts import WavSynthesis
 from app.voice.session import VoiceSession
 
 PCM_B64 = base64.b64encode(b"\x01\x00" * 480).decode()
@@ -77,7 +77,7 @@ class FakeTts:
         self._seq = 0
 
     def voice_for(self, language):
-        return "Kaveri" if language in (None, "en-IN") else "Nalini"
+        return "simran_enhi_customer"
 
     async def begin_turn(self, language, on_audio):
         self.begun += 1
@@ -121,15 +121,14 @@ def make_session(tools=None, tts="default", speak=True, clock=None, sleep=None, 
     frames = Frames()
     settings = get_settings().model_copy(
         update={
-            "gnani_api_key": "test-key",
-            "gemini_api_key": "test-key",
-            "evon_base_url": None,
+            "sarvam_api_key": "test-key",
             "llm_stream_with_tools": True,
             **overrides,
         }
     )
     fake_tts = FakeTts() if tts == "default" else tts
-    router = LlmRouter(build_providers(settings))
+    # One provider: these tests cover the session's retry, not the router's failover.
+    router = LlmRouter(build_providers(settings)[:1])
     session = VoiceSession(
         settings=settings,
         district=deps.get_district_service(),
@@ -170,8 +169,8 @@ def district_tool(name: str = "Kota") -> ToolResult:
     )
 
 
-def wav_synthesis() -> gnani_tts.WavSynthesis:
-    return gnani_tts.WavSynthesis(wav_base64=PCM_B64, sample_rate_hz=24000)
+def wav_synthesis() -> WavSynthesis:
+    return WavSynthesis(wav_base64=PCM_B64, sample_rate_hz=24000)
 
 
 __all__ = [

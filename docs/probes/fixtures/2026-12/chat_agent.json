@@ -1,0 +1,72 @@
+[
+ {
+  "id": "20261224_014f6c02-2c2a-4329-9f85-e40c3093df9e",
+  "choices": [
+   {
+    "index": 0,
+    "message": {
+     "content": "\n",
+     "refusal": null,
+     "tool_calls": [
+      {
+       "id": "call-fc235651-8d73-4092-86ef-1abd8447a6d0",
+       "type": "function",
+       "function": {
+        "name": "get_district_briefing",
+        "arguments": "{\"district\":\"Kota\"}"
+       }
+      }
+     ],
+     "role": "assistant",
+     "reasoning_content": "The user is asking: \"How many facilities are critical in Kota district?\"\n\nI need to get the district briefing for Kota district, which includes critical facilities. Or I could use get_state_briefing but that gives overview of all five districts. Since a specific district is named (Kota), I should call get_district_briefing for Kota.\n\nLet me call get_district_briefing with district=\"Kota\"."
+    },
+    "finish_reason": "tool_calls",
+    "logprobs": null
+   }
+  ],
+  "created": 1798147306,
+  "model": "sarvam-105b",
+  "object": "chat.completion",
+  "usage": {
+   "prompt_tokens": 2231,
+   "completion_tokens": 108,
+   "total_tokens": 2339,
+   "prompt_tokens_details": {
+    "cached_tokens": 2208
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 88
+   }
+  }
+ },
+ {
+  "id": "20261224_869c00a0-38be-44f7-8613-235799cf18ac",
+  "choices": [
+   {
+    "index": 0,
+    "message": {
+     "content": "\nThere are **2 critical facilities** in Kota district.",
+     "refusal": null,
+     "role": "assistant",
+     "reasoning_content": "The user asked: \"How many facilities are critical in Kota district?\"\n\nFrom the get_district_briefing result:\n- district: Kota\n- critical: 2\n- facilities: 8\n\nSo there are 2 critical facilities in Kota district.\n\nI should provide a concise answer."
+    },
+    "finish_reason": "stop",
+    "logprobs": null
+   }
+  ],
+  "created": 1798147306,
+  "model": "sarvam-105b",
+  "object": "chat.completion",
+  "usage": {
+   "prompt_tokens": 2279,
+   "completion_tokens": 77,
+   "total_tokens": 2356,
+   "prompt_tokens_details": {
+    "cached_tokens": 2208
+   },
+   "completion_tokens_details": {
+    "reasoning_tokens": 63
+   }
+  }
+ }
+]

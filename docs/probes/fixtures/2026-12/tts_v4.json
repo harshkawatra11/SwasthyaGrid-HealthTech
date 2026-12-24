@@ -1,0 +1,16 @@
+{
+ "messages": [
+  "audio:",
+  "audio:",
+  "audio:",
+  "audio:",
+  "event:final"
+ ],
+ "bytes": 258084,
+ "first_audio_s": 1.0965751000039745,
+ "samples": [
+  "simran_enhi_customer ok",
+  "ishita_enhi_customer ok",
+  "simran_hi_assistant ok"
+ ]
+}

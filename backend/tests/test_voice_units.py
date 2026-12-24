@@ -34,7 +34,7 @@ def test_parse_wav_header_rejects_non_wav_bytes():
 
 
 def test_tool_schema_names_match_dispatch_table():
-    """The voice LLM tool schema and the Gemini/dispatch tool list must never
+    """The voice LLM tool schema and the dispatch tool list must never
     drift: same names, same set (13 tools in v2), or a tool call from one
     agent would silently fail to dispatch."""
 

@@ -1,6 +1,6 @@
-"""Voice WebSocket tests (protocol 2) with the Gnani and LLM network layers
+"""Voice WebSocket tests (protocol 2) with the speech and LLM network layers
 mocked. No paid calls happen here, per the project's live-call budget rule;
-the live rehearsal with real credits happens manually (scripts/probe_gnani.py).
+the live rehearsal with real credits happens manually (scripts/probe_sarvam.py).
 """
 
 from unittest.mock import AsyncMock, patch
@@ -31,9 +31,7 @@ def _receive_until(ws, frame_type: str, max_frames: int = 30) -> dict:
 def test_voice_ws_without_api_key_reports_unavailable(monkeypatch):
     # A real key may be present in the local .env file; an empty environment
     # variable wins over it and is falsy exactly like an absent key.
-    monkeypatch.setenv("GNANI_API_KEY", "")
-    monkeypatch.setenv("GEMINI_API_KEY", "")
-    monkeypatch.setenv("EVON_BASE_URL", "")
+    monkeypatch.setenv("SARVAM_API_KEY", "")
     get_settings.cache_clear()
 
     with client.websocket_connect("/ws/voice") as ws:
@@ -52,13 +50,13 @@ def test_voice_ws_without_api_key_reports_unavailable(monkeypatch):
         assert final["clientTurnId"] == "c-1"
 
         err = _receive_until(ws, "error")
-        assert "EVON_BASE_URL" in err["message"] or "GEMINI_API_KEY" in err["message"]
+        assert "SARVAM_API_KEY" in err["message"]
 
     get_settings.cache_clear()
 
 
 def test_voice_ws_rejects_a_hello_without_protocol_2(monkeypatch):
-    monkeypatch.setenv("GNANI_API_KEY", "")
+    monkeypatch.setenv("SARVAM_API_KEY", "")
     get_settings.cache_clear()
 
     with client.websocket_connect("/ws/voice") as ws:
@@ -72,9 +70,7 @@ def test_voice_ws_rejects_a_hello_without_protocol_2(monkeypatch):
 
 
 def test_voice_ws_grounds_a_turn_in_real_tool_data(monkeypatch):
-    monkeypatch.setenv("GNANI_API_KEY", "test-key-not-real")
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key-not-real")
-    monkeypatch.setenv("EVON_BASE_URL", "")
+    monkeypatch.setenv("SARVAM_API_KEY", "test-key-not-real")
     get_settings.cache_clear()
 
     script = ChatScript(
@@ -86,8 +82,8 @@ def test_voice_ws_grounds_a_turn_in_real_tool_data(monkeypatch):
 
     with (
         # Never open a real STT or TTS socket in a unit test, even against a fake key.
-        patch("app.voice.session.gnani_stt.open_stt_socket", new=AsyncMock(side_effect=RuntimeError("no live STT in tests"))),
-        patch("app.voice.providers.gnani_tts.TtsStream", new=lambda **_kw: fake_tts),
+        patch("app.voice.session.ChainStt.start", new=AsyncMock(side_effect=RuntimeError("no live STT in tests"))),
+        patch("app.voice.providers.sarvam_tts.TtsStream", new=lambda **_kw: fake_tts),
         client.websocket_connect("/ws/voice") as ws,
     ):
         ws.send_json(HELLO)
@@ -117,7 +113,7 @@ def test_voice_ws_grounds_a_turn_in_real_tool_data(monkeypatch):
 
 
 def test_voice_ws_accepts_context_ptt_and_interrupt_frames(monkeypatch):
-    monkeypatch.setenv("GNANI_API_KEY", "")
+    monkeypatch.setenv("SARVAM_API_KEY", "")
     get_settings.cache_clear()
 
     with client.websocket_connect("/ws/voice") as ws:

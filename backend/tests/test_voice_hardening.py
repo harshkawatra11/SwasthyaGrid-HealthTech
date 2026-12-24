@@ -272,7 +272,7 @@ def _client(handler) -> httpx.AsyncClient:
 async def test_chat_completion_raises_http_error_with_retry_after():
     from app.llm.client import LlmProvider
 
-    provider = LlmProvider(name="gemini", label="g", base_url="https://x/v1", model="m")
+    provider = LlmProvider(name="sarvam", label="g", base_url="https://x/v1", model="m")
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(429, headers={"retry-after": "2"}, text="rate limited")
@@ -287,7 +287,7 @@ async def test_chat_completion_raises_http_error_with_retry_after():
 async def test_chat_completion_success_and_missing_retry_after():
     from app.llm.client import LlmProvider
 
-    provider = LlmProvider(name="gemini", label="g", base_url="https://x/v1", model="m")
+    provider = LlmProvider(name="sarvam", label="g", base_url="https://x/v1", model="m")
 
     def ok(request: httpx.Request) -> httpx.Response:
         return httpx.Response(

@@ -8,9 +8,8 @@ sentence segmenter into a TTS stream, and reports metrics in `turn_end`.
 Every tool call runs against the same services layer the typed Ask endpoint
 uses (see app.tools.v2), so a spoken and a typed answer can never disagree.
 
-The LLM is Gnani Evon v3.3 when EVON_BASE_URL is configured, falling back to
-Gemini through its OpenAI-compatible endpoint, then Sarvam (see app.llm.router).
-Speech is Gnani Prisma and Timbre first, then Sarvam (see app.voice.providers).
+The LLM is Sarvam 105B with a Sarvam-hosted fallback (see app.llm.router). Speech is
+Saaras and Bulbul (see app.voice.providers).
 
 In `register` mode a final transcript becomes a stock register draft that is read
 back and written only after a spoken or tapped confirm (see app.register).
@@ -42,8 +41,8 @@ from app.services.recommendation_service import RecommendationService
 from app.tools.resolve import resolve_district, resolve_facility
 from app.tools.schemas import TOOL_SCHEMAS
 from app.tools.v2 import ToolResult, build_tool_functions, tool_label
-from app.voice import fillers, gnani_stt, sarvam_tts
-from app.voice.gnani_tts import AudioChunk
+from app.voice import fillers, sarvam_stt
+from app.voice.audio import AudioChunk
 from app.voice.providers import KEY_NOT_SET, SARVAM, ChainStt, ChainTts, SpeechChain
 from app.voice.segmenter import SentenceSegmenter
 from app.voice.speech import choose_language, fallback_text, prepare_speech
@@ -78,8 +77,8 @@ ERROR_MESSAGES = {
     "tool_error": "A data lookup failed. Please try again.",
     "tts_timeout": "Speech output timed out. The answer is shown as text.",
     "tts_error": "Speech output failed. The answer is shown as text.",
-    "no_key": "Voice agent is unavailable: no LLM is configured on the server (set EVON_BASE_URL, GEMINI_API_KEY or SARVAM_API_KEY).",
-    "no_voice_key": "Speech key not set: typed questions still work. Set GNANI_API_KEY or SARVAM_API_KEY on the server.",
+    "no_key": "Voice agent is unavailable: no LLM is configured on the server (set SARVAM_API_KEY).",
+    "no_voice_key": "Speech key not set: typed questions still work. Set SARVAM_API_KEY on the server.",
     "register_error": "That register entry could not be saved. Please try again.",
     "register_empty": "Nothing in this entry can be saved. Fix the medicine on screen or say it again.",
     "internal": "Something went wrong on this turn.",
@@ -236,20 +235,11 @@ class VoiceSession:
         )
 
     def _filler_args(self, language: str) -> dict[str, Any]:
-        """Filler synthesis arguments for whichever provider is speaking now."""
-        assert self.tts is not None
-        s = self.settings
-        if isinstance(self.tts, ChainTts) and self.tts.current == SARVAM:
-
-            async def synth(*, api_key, text, voice, model, language):
-                return await sarvam_tts.synthesize(
-                    api_key=api_key, text=text, speaker=voice, model=model, language=language
-                )
-
-            return {"api_key": s.sarvam_api_key or "", "voice": s.sarvam_speaker,
-                    "model": s.sarvam_tts_model, "language": language, "synth": synth}
-        return {"api_key": s.gnani_api_key or "", "voice": self.tts.voice_for(language),
-                "model": s.gnani_tts_model, "language": language}
+        """Filler synthesis arguments for whichever tier is speaking now."""
+        current = self.tts.current if isinstance(self.tts, ChainTts) else SARVAM
+        tier = self.speech.tier(current)
+        return {"api_key": self.settings.sarvam_api_key or "", "voice": tier.speaker,
+                "model": tier.tts_model, "language": language}
 
     def _prewarm_fillers(self) -> None:
         """Synthesize both filler clips in the background so the first tool turn
@@ -258,9 +248,7 @@ class VoiceSession:
             return
 
         async def warm() -> None:
-            # Give the greeting's own TTS request time to finish first: Gnani
-            # allows only one active TTS request per key.
-            await asyncio.sleep(3.0)
+            await asyncio.sleep(0.5)  # Let the greeting's own request go first.
             for language in ("en-IN", "hi-IN"):
                 try:
                     await fillers.get_filler(**self._filler_args(language))
@@ -294,13 +282,13 @@ class VoiceSession:
     def _stt_label(self) -> str:
         if self._stt_mode == "ws":
             label = getattr(self._stt_handle, "label", None)
-            return label or self.speech.stt_label((self.speech.candidates() or ["gnani"])[0])
+            return label or self.speech.stt_label((self.speech.candidates() or [SARVAM])[0])
         return "typed input" if self.speech.configured else KEY_NOT_SET
 
     def _tts_label(self) -> str:
         if self.tts is None:
             return "off" if self.speech.configured else KEY_NOT_SET
-        label = getattr(self.tts, "label", None) or self.speech.tts_label("gnani")
+        label = getattr(self.tts, "label", None) or self.speech.tts_label(SARVAM)
         return f"{label} · {self.tts.voice_for(self.language)}"
 
     def _ready_frame(self) -> dict[str, Any]:
@@ -341,8 +329,8 @@ class VoiceSession:
     # ------------------------------------------------------------------ STT
 
     async def _on_stt_event(self, event: dict[str, Any]) -> None:
-        """A raw Gnani event (the chain parses each provider's own events)."""
-        await self._handle_stt(gnani_stt.parse_stt_event(event))
+        """A raw Sarvam event."""
+        await self._handle_stt(sarvam_stt.parse_stt_event(event))
 
     async def _handle_stt(self, ev: Any) -> None:
         if ev.kind == "vad_start":
@@ -350,13 +338,13 @@ class VoiceSession:
             self.turns.on_speech_start()
         elif ev.kind == "vad_end":
             await self._send({"t": "vad", "state": "end"})
-        elif ev.kind == "partial":  # Sarvam streams partials; Gnani does not
+        elif ev.kind == "partial":
             await self._send({"t": "partial", "text": ev.text})
             await self.turns.on_partial(ev.text)
         elif ev.kind == "final":
-            # With Gnani the final transcript is both the instant text shown to the
-            # officer and the signal that confirms an armed barge-in (turns.py still
-            # enforces a minimum word count and the 400ms echo guard).
+            # The final transcript is both the text shown to the officer and the signal
+            # that confirms an armed barge-in (turns.py still enforces a minimum word
+            # count and the 400ms echo guard).
             await self._send({"t": "partial", "text": ev.text})
             await self.turns.on_partial(ev.text)
             language = choose_language(self.language, stt_language=ev.language, text=ev.text)

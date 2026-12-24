@@ -1,0 +1,38 @@
+[
+ {
+  "model": "sarvam-prism",
+  "answers": {
+   "send_first": {
+    "type": "choice",
+    "choice": "asv",
+    "confidence": 0.9748532772064209,
+    "probabilities": {
+     "asv": 0.9874266386032104,
+     "statin": 0.01257331669330597
+    }
+   }
+  },
+  "usage": {
+   "input_tokens": 173,
+   "output_tokens": 0
+  }
+ },
+ {
+  "model": "sarvam-prism",
+  "answers": {
+   "send_first": {
+    "type": "choice",
+    "choice": "asv",
+    "confidence": 0.9703614711761475,
+    "probabilities": {
+     "statin": 0.014819230884313583,
+     "asv": 0.9851807355880737
+    }
+   }
+  },
+  "usage": {
+   "input_tokens": 173,
+   "output_tokens": 0
+  }
+ }
+]

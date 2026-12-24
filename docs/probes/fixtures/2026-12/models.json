@@ -1,0 +1,16 @@
+[
+ "glm5.3-flash",
+ "glm5.3",
+ "gemma4",
+ "sarvam-105b",
+ "sarvam-105b-conversations",
+ "deepseekv4.1-flash-1017",
+ "deepseekv4.1-flash-1017-interactive",
+ "deepseekv4.1-flash-1214",
+ "clef",
+ "sarvam-prism",
+ "embeddinggemma-2",
+ "qwen38-27b",
+ "deepseekv4-pro",
+ "kimi-k3.1-pro"
+]

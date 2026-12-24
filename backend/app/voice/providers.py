@@ -1,10 +1,11 @@
-"""Speech provider chain: Gnani (Prisma, Timbre) first, Sarvam (saaras, bulbul) second.
+"""Speech provider chain: the current Sarvam pair (Saaras v4, Bulbul v4 Flash) first,
+the previous pair (Saaras v3, Bulbul v3) second.
 
-A provider is used only when its key is set. The chain fails over on a connect error,
-on HTTP 401, 403, 429 or 5xx, or when a socket closes before the first transcript or
-audio chunk. It never switches in the middle of a turn that has already produced
-output (the same rule as the LLM router). A failed provider is parked for 60 seconds.
-Parking is shared by every voice session in the process.
+Both tiers need the Sarvam key. The chain fails over on a connect error, on HTTP 400,
+404, 422, 429 or 5xx, or when a socket closes before the first transcript or audio
+chunk. It never switches in the middle of a turn that has already produced output (the
+same rule as the LLM router). A failed tier is parked for 60 seconds. Parking is shared
+by every voice session in the process.
 """
 
 import asyncio
@@ -12,31 +13,43 @@ import logging
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from typing import Any
 
 import httpx
 import websockets
 
 from app.core.config import Settings
-from app.voice import gnani_stt, gnani_tts, sarvam_stt, sarvam_tts
+from app.voice import sarvam_stt, sarvam_tts
+from app.voice.keyterms import keyterms_param
 
 logger = logging.getLogger("swasthyagrid.voice")
 
-GNANI = "gnani"
 SARVAM = "sarvam"
-ORDER = (GNANI, SARVAM)
+LEGACY = "sarvam-legacy"
+ORDER = (SARVAM, LEGACY)
 COOLDOWN_S = 60.0
-FAILOVER_STATUSES = frozenset({401, 403, 429})
+# Both tiers share one key, so a rejected key (401, 403) or empty credits (402) cannot be
+# fixed by switching. A 400, 404 or 422 can be: it usually means a model or voice is not
+# available to this account.
+FAILOVER_STATUSES = frozenset({400, 404, 422, 429})
 PREROLL_CHUNKS = 10  # about one second of browser audio, replayed after a switch
 
 KEY_NOT_SET = "Speech key not set"
 
 _LABELS = {
-    "prisma-v2.5": "Gnani Prisma v2.5",
-    "prisma-v3.0": "Gnani Prisma v3.0",
-    "timbre-v2.5": "Gnani Timbre v2.5",
-    "timbre-v3.0": "Gnani Timbre v3.0",
+    "saaras:v4": "Sarvam Saaras v4",
+    "saaras:v3-realtime": "Sarvam Saaras v3",
+    "bulbul:v4-flash": "Sarvam Bulbul v4 Flash",
+    "bulbul:v3": "Sarvam Bulbul v3",
 }
+
+
+@dataclass(frozen=True)
+class SpeechTier:
+    stt_model: str
+    tts_model: str
+    speaker: str
 
 
 def status_of(exc: BaseException) -> int | None:
@@ -86,11 +99,14 @@ class SpeechChain:
 
     # ------------------------------------------------------------ selection
 
-    def _key(self, name: str) -> str | None:
-        return self.settings.gnani_api_key if name == GNANI else self.settings.sarvam_api_key
-
     def names(self) -> list[str]:
-        return [n for n in ORDER if self._key(n)]
+        return list(ORDER) if self.settings.sarvam_api_key else []
+
+    def tier(self, name: str) -> SpeechTier:
+        s = self.settings
+        if name == LEGACY:
+            return SpeechTier(s.sarvam_legacy_stt_model, s.sarvam_legacy_tts_model, s.sarvam_legacy_speaker)
+        return SpeechTier(s.sarvam_stt_model, s.sarvam_tts_model, s.sarvam_speaker)
 
     @property
     def configured(self) -> bool:
@@ -113,16 +129,12 @@ class SpeechChain:
         self.health.park(name)
 
     def stt_label(self, name: str) -> str:
-        if name == GNANI:
-            model = self.settings.gnani_stt_model
-            return _LABELS.get(model, model)
-        return f"Sarvam {self.settings.sarvam_stt_model}"
+        model = self.tier(name).stt_model
+        return _LABELS.get(model, f"Sarvam {model}")
 
     def tts_label(self, name: str) -> str:
-        if name == GNANI:
-            model = self.settings.gnani_tts_model
-            return _LABELS.get(model, model)
-        return f"Sarvam {self.settings.sarvam_tts_model}"
+        model = self.tier(name).tts_model
+        return _LABELS.get(model, f"Sarvam {model}")
 
     # ------------------------------------------------------------ factories
 
@@ -136,21 +148,12 @@ class SpeechChain:
         on_drop: Callable[[], Awaitable[bool]],
     ) -> Any:
         s = self.settings
-        if name == GNANI:
-            return await gnani_stt.open_stt_socket(
-                api_key=s.gnani_api_key or "",
-                language=language,
-                model=s.gnani_stt_model,
-                fmt=s.gnani_stt_format,
-                url=s.gnani_stt_ws_url,
-                on_event=on_event,
-                on_failed=on_failed,
-                on_drop=on_drop,
-            )
+        model = self.tier(name).stt_model
         return await sarvam_stt.open_stt_socket(
             api_key=s.sarvam_api_key or "",
             language=language if language != "auto" else s.voice_language,
-            model=s.sarvam_stt_model,
+            model=model,
+            keyterms=keyterms_param(model),
             on_event=on_event,
             on_failed=on_failed,
             on_drop=on_drop,
@@ -158,26 +161,15 @@ class SpeechChain:
 
     @staticmethod
     def parse_event(name: str, event: dict[str, Any]) -> Any:
-        parser = gnani_stt if name == GNANI else sarvam_stt
-        return parser.parse_stt_event(event)
+        return sarvam_stt.parse_stt_event(event)
 
     def build_tts_provider(self, name: str) -> Any:
         s = self.settings
-        if name == GNANI:
-            return gnani_tts.TtsStream(
-                api_key=s.gnani_api_key or "",
-                model=s.gnani_tts_model,
-                voices={"en-IN": s.gnani_tts_voice_en, "hi-IN": s.gnani_tts_voice_hi},
-                mode=s.gnani_tts_mode,
-                sample_rate=s.gnani_tts_sample_rate,
-                speed=s.gnani_tts_speed,
-                ws_url=s.gnani_tts_ws_url,
-                rest_url=s.gnani_tts_rest_url,
-            )
+        tier = self.tier(name)
         return sarvam_tts.TtsStream(
             api_key=s.sarvam_api_key or "",
-            model=s.sarvam_tts_model,
-            speaker=s.sarvam_speaker,
+            model=tier.tts_model,
+            speaker=tier.speaker,
             mode=s.sarvam_tts_mode,
         )
 
@@ -234,10 +226,12 @@ class ChainStt:
             if ev.kind in ("partial", "final") and ev.text:
                 self.heard = True
                 self._preroll.clear()
-            if ev.kind == "error" and not self.heard and await self._switch(name, ev.message):
-                return
-            if ev.kind == "error" and name == SARVAM and not ev.fatal:
-                return
+            if ev.kind == "error":
+                if not ev.fatal:
+                    logger.info("speech provider %s reported: %s", name, ev.message)
+                    return
+                if not self.heard and await self._switch(name, ev.message):
+                    return
             await self._on_event(ev)
 
         async def on_failed() -> None:
