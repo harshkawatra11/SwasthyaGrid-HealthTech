@@ -329,3 +329,14 @@ def test_kpis_are_pure(scope):
     b = analytics.kpis(scope, T + timedelta(0), HISTORY, ships, VEHICLES)
     assert a == b
     assert all(s.status in ("approved", "delivered", "recommended") for s in ships)  # nothing mutated
+
+
+def test_remembered_history_matches_a_fresh_conversion_at_any_time():
+    from app.logistics.master import load_history
+
+    rows = load_history()[::40]
+    last = max(analytics.parse_iso(r["created_at"]) for r in rows) + timedelta(days=5)
+    for days_back in (0, 5, 5.2, 30, 60, 0):  # later first, so a remembered trip must not leak back
+        t = last - timedelta(days=days_back)
+        for row in rows:
+            assert analytics.record_from_history(row, t) == analytics._convert_history(row, t)

@@ -30,6 +30,10 @@ export function isRiskImprovement(from: RiskLevel, to: RiskLevel): boolean {
   return RISK_RANK[to] < RISK_RANK[from];
 }
 
+/** At least this long between refetches: a new refetch discards replies still in flight, so a
+ * burst of events would otherwise keep a slow page from ever updating. */
+export const REFETCH_GAP_MS = 2500;
+
 /** SWR key prefixes (after /api/v1) to revalidate per event, plan 9.1. */
 export const INVALIDATE = {
   shipment: ["/logistics/shipments", "/logistics/vehicles", "/logistics/drivers", "/logistics/schedule", "/logistics/kpis", "/logistics/status-breakdown", "/logistics/warehouses"],
@@ -55,6 +59,8 @@ export class LiveStream {
   private staleTimer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
   private nextId = 1;
+  private readonly pendingKeys = new Set<string>();
+  private refetchTimer: ReturnType<typeof setTimeout> | null = null;
 
   private state: LiveState = "offline";
   private events: readonly LiveEvent[] = [];
@@ -103,8 +109,25 @@ export class LiveStream {
   private clearTimers() {
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     if (this.staleTimer) clearTimeout(this.staleTimer);
+    if (this.refetchTimer) clearTimeout(this.refetchTimer);
     this.reconnectTimer = null;
     this.staleTimer = null;
+    this.refetchTimer = null;
+  }
+
+  /** The first event refetches at once; the ones that follow closely are refetched together. */
+  private refetch(prefixes: readonly string[]) {
+    prefixes.forEach((p) => this.pendingKeys.add(p));
+    if (!this.refetchTimer) this.flushRefetch();
+  }
+
+  private flushRefetch() {
+    this.refetchTimer = null;
+    if (this.pendingKeys.size === 0) return;
+    const keys = [...this.pendingKeys];
+    this.pendingKeys.clear();
+    this.refetchTimer = setTimeout(() => this.flushRefetch(), REFETCH_GAP_MS);
+    this.deps.invalidate(keys);
   }
 
   private armStale() {
@@ -182,7 +205,7 @@ export class LiveStream {
 
   private onShipment(p: ShipmentStreamPayload) {
     this.push({ kind: "shipment", data: p });
-    this.deps.invalidate([...INVALIDATE.shipment, ...(p.facility_id ? [`/facilities/${p.facility_id}/profile`] : [])]);
+    this.refetch([...INVALIDATE.shipment, ...(p.facility_id ? [`/facilities/${p.facility_id}/profile`] : [])]);
     const notify = this.deps.toast ?? defaultToast;
     if (p.event.type === "cold_chain_breach") {
       notify({ title: "Cold chain breach", body: p.event.title || p.event.detail, tone: "critical", href: `/supply/shipments/${p.event.shipment_id}` });
@@ -191,7 +214,7 @@ export class LiveStream {
 
   private onRisk(p: RiskStreamPayload) {
     this.push({ kind: "risk", data: p });
-    this.deps.invalidate(INVALIDATE.risk);
+    this.refetch(INVALIDATE.risk);
     if (isRiskImprovement(p.from, p.to)) {
       const notify = this.deps.toast ?? defaultToast;
       const head = `${p.facility_name} improved from ${RISK_LABEL[p.from]} to ${RISK_LABEL[p.to]}`;
@@ -201,7 +224,7 @@ export class LiveStream {
 
   private onRecommendations(p: RecommendationsStreamPayload) {
     this.push({ kind: "recommendations", data: p });
-    this.deps.invalidate(INVALIDATE.recommendations);
+    this.refetch(INVALIDATE.recommendations);
   }
 }
 

@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPositionsStore } from "./positions-store";
 import { LiveStoreProvider, streamUrl, useLiveEvents, useLivePositions, useLiveState } from "./LiveProvider";
-import { BACKOFF_MS, isRiskImprovement, LiveStream, STALE_MS, type EventSourceLike } from "./stream";
+import { BACKOFF_MS, isRiskImprovement, LiveStream, REFETCH_GAP_MS, STALE_MS, type EventSourceLike } from "./stream";
 import type { VehiclePosition } from "@/lib/api/types";
 
 class FakeEventSource implements EventSourceLike {
@@ -174,6 +174,30 @@ describe("LiveStream events", () => {
     expect(invalidate.mock.calls[0][0]).toContain("/recommendations");
     last().emit("kpis", { delayed_now: 2 });
     expect(onKpis).toHaveBeenCalledWith({ delayed_now: 2 });
+  });
+
+  it("refetches at once, then groups a burst of events into one refetch", () => {
+    vi.useFakeTimers();
+    try {
+      const { stream, invalidate } = setup();
+      stream.start();
+      last().open();
+      const change = () => last().emit("recommendations", { added: ["rec_1"], expired: [], changed: [] });
+      change();
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      change();
+      change();
+      last().emit("risk", { facility_id: "x", facility_name: "PHC X", district_id: "d", from: "healthy", to: "stress", reason: "" });
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(REFETCH_GAP_MS);
+      expect(invalidate).toHaveBeenCalledTimes(2);
+      expect(invalidate.mock.calls[1][0]).toEqual(expect.arrayContaining(["/recommendations", "/facilities"]));
+      vi.advanceTimersByTime(REFETCH_GAP_MS * 3);
+      expect(invalidate).toHaveBeenCalledTimes(2);
+      stream.stop();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps only the last 50 events", () => {

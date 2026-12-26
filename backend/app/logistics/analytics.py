@@ -71,12 +71,35 @@ def _dt(value: str | None) -> datetime | None:
     return parse_iso(value) if value else None
 
 
+# A finished trip reads the same at every later moment, and history rows are read-only, so
+# each is converted once. Keyed by object identity; the row is kept so its id stays unique.
+_SETTLED: dict[int, tuple[dict[str, Any], datetime, TripRecord]] = {}
+_SETTLED_MAX = 20_000
+
+
 def record_from_history(row: dict[str, Any], t: datetime) -> TripRecord | None:
     """History row as it was known at `t`; rows created after `t` do not exist yet."""
+    hit = _SETTLED.get(id(row))
+    if hit is not None and hit[0] is row and hit[1] <= t:
+        return hit[2]
+    rec = _convert_history(row, t)
+    if rec is not None:
+        settled = max(d for d in (rec.created_at, *(_dt(row.get(k)) for k in _TIMES)) if d is not None)
+        if settled <= t:
+            if len(_SETTLED) >= _SETTLED_MAX:
+                _SETTLED.clear()
+            _SETTLED[id(row)] = (row, settled, rec)
+    return rec
+
+
+_TIMES = ("departed_at", "arrived_at", "delivered_at")
+
+
+def _convert_history(row: dict[str, Any], t: datetime) -> TripRecord | None:
     created = parse_iso(row["created_at"])
     if created > t:
         return None
-    departed, arrived, delivered = (_dt(row.get(k)) for k in ("departed_at", "arrived_at", "delivered_at"))
+    departed, arrived, delivered = (_dt(row.get(k)) for k in _TIMES)
     status = row["status"]
     if status == "delivered" and (delivered is None or delivered > t):
         status = "arrived" if arrived and arrived <= t else "in_transit" if departed and departed <= t else "approved"
@@ -311,7 +334,8 @@ def driver_stats(
 ) -> dict[str, Any]:
     """Deliveries and on-time rate over 30 days, plus hours and km for the current day."""
     shipments = list(shipments)
-    recs = [r for r in build_records(history, shipments, t) if r.driver_id == driver_id]
+    mine = [s for s in shipments if s.trip is not None and s.trip.driver_id == driver_id]
+    recs = [r for r in build_records(history, mine, t) if r.driver_id == driver_id]
     window = t - timedelta(days=30)
     delivered = [
         r for r in recs if r.status != "cancelled" and _between(r.delivered_at, window, t + timedelta(seconds=1))
