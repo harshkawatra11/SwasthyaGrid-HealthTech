@@ -219,7 +219,7 @@ export function TrackingView({ shipmentId }: { shipmentId: string }) {
             </div>
             {delay && <DelayBanner info={delay} />}
             <div className="pt-1">
-              <Stepper steps={steps} />
+              <Stepper steps={steps} orientation="vertical" />
             </div>
           </div>
         </Card>

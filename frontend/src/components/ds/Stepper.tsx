@@ -38,7 +38,7 @@ export function Stepper({
 }) {
   const vertical = orientation === "vertical";
   return (
-    <ol className={cn("flex", vertical ? "flex-col gap-4" : "items-start")}>
+    <ol className={cn("flex", vertical ? "flex-col gap-3" : "@container items-start")}>
       {steps.map((s, i) => (
         <li
           key={s.key}
@@ -57,7 +57,15 @@ export function Stepper({
               />
             )}
           </div>
-          <div className="min-w-0">
+          {/* In a narrow card the labels would run into each other, so only the current one shows. */}
+          <div
+            className={cn(
+              "min-w-0",
+              vertical && "flex flex-1 items-baseline justify-between gap-2",
+              !vertical && "whitespace-nowrap",
+              !vertical && s.state !== "current" && "@max-md:sr-only",
+            )}
+          >
             <p
               className={cn(
                 "text-[12px]",

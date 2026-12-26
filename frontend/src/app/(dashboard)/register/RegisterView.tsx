@@ -302,8 +302,13 @@ export function RegisterView() {
           )}
           {saved && (
             <p role="status" className="rounded-md border border-border-strong bg-surface-1 px-4 py-3 text-[13px] text-text">
-              Saved for {saved.facility_name}. Facility risk: <strong>{saved.risk_before}</strong> to{" "}
-              <strong>{saved.risk_after}</strong>. The Command Centre now shows the new balances.
+              Saved for {saved.facility_name}. Facility risk{" "}
+              {saved.risk_before === saved.risk_after ? (
+                <>is still <strong>{saved.risk_after}</strong></>
+              ) : (
+                <>went from <strong>{saved.risk_before}</strong> to <strong>{saved.risk_after}</strong></>
+              )}
+              . The Command Centre now shows the new balances.
             </p>
           )}
 
