@@ -159,6 +159,8 @@ export type ClientFrame =
       scope: string | null;
       mode: VoiceMode | "register";
       protocol: 2;
+      /** The call reads and writes the same demo copy as this page. */
+      demo_session: string;
       facility_id?: string;
     }
   | { t: "register_lines"; draft_id: string; lines: RegisterLine[] }

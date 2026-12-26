@@ -19,11 +19,14 @@ export const FETCH_TIMEOUT_MS = 6000;
 let visitId: string | undefined;
 
 /** One id per browser document: survives route changes, never a reload/new tab. */
+export function demoVisitId(): string {
+  return (visitId ??= crypto.randomUUID());
+}
+
 export function withDemoVisit(url: string): string {
   if (typeof window === "undefined") return url;
-  visitId ??= crypto.randomUUID();
   const target = new URL(url, window.location.origin);
-  target.searchParams.set("demo_session", visitId);
+  target.searchParams.set("demo_session", demoVisitId());
   return target.toString();
 }
 

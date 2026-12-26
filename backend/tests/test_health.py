@@ -27,16 +27,16 @@ def test_ask_reports_unconfigured_without_key():
 def test_ask_answers_when_agent_is_available(monkeypatch):
     from unittest.mock import MagicMock
 
-    from app.api.deps import get_health_agent
+    from app.api.deps import get_ask_agent
     from app.core.config import get_settings
 
     monkeypatch.setenv("SARVAM_API_KEY", "test-key-not-real")
     get_settings.cache_clear()
     agent = MagicMock()
     agent.ask.return_value = {"answer": "ok", "tool_calls": []}
-    app.dependency_overrides[get_health_agent] = lambda: agent
+    app.dependency_overrides[get_ask_agent] = lambda: agent
     try:
         res = client.post("/api/v1/ask", json={"message": "hello"})
     finally:
-        app.dependency_overrides.pop(get_health_agent, None)
+        app.dependency_overrides.pop(get_ask_agent, None)
     assert res.status_code == 200

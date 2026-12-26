@@ -191,10 +191,9 @@ class RegisterService:
                 del self._drafts[draft_id]
 
     def commit(
-        self, draft_id: str, lines: list[RegisterLine] | None = None, *, mirror: object = None
+        self, draft_id: str, lines: list[RegisterLine] | None = None
     ) -> CommitResult:
-        """Apply a draft once. `mirror` is a visitor's private demo world, which gets the
-        same entry so its live stream reflects it."""
+        """Apply a draft once."""
         with self._lock:
             stored = self._stored(draft_id)
             if stored.result is not None:
@@ -230,8 +229,6 @@ class RegisterService:
 
             logistics = self._logistics()
             logistics.record_register_entry(facility_id, changes, f"REG-{draft_id}")
-            if mirror is not None and mirror is not logistics:
-                mirror.record_register_entry(facility_id, changes, f"REG-{draft_id}")
 
             days_after = self._days(facility_id)
             result = CommitResult(

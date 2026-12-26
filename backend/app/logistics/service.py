@@ -113,6 +113,7 @@ class LogisticsService:
         )
         self._forced_start = scenario_start
         self.demo_replay = demo_replay
+        self.visit_services: Any = None  # set by app.api.deps for a visitor's private world
         self.clock = clock or SimClock(
             anchor_real=time.time(), anchor_sim=today_0830_ist(), scale=self._initial_scale
         )

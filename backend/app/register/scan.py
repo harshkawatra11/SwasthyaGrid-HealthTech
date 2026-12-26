@@ -149,6 +149,7 @@ def _read_failed() -> ApiError:
 class _Job:
     facility_id: str
     created: float
+    register: RegisterService
     draft: RegisterDraft | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -181,10 +182,12 @@ class ScanService:
             transport=self._transport,
         )
 
-    async def submit(self, facility_id: str, data: bytes) -> str:
+    async def submit(self, facility_id: str, data: bytes, register: RegisterService | None = None) -> str:
+        """`register` receives the draft. The daily cap covers every visitor together."""
+        register = register or self.register
         if not self.available:
             raise ApiError(503, "Page scanning is not configured on this server", "scan_unavailable")
-        self.register.repo.facility(facility_id)  # 404 for an unknown id
+        register.repo.facility(facility_id)  # 404 for an unknown id
         kind = image_type(data)
         if kind is None:
             raise ApiError(415, "Use a JPEG or PNG photo of the register page", "scan_type")
@@ -221,7 +224,7 @@ class ScanService:
             logger.warning("Document AI sent an unexpected reply to a new job: %s", res.text[:300])
             raise _send_failed() from exc
         self._jobs = {k: v for k, v in self._jobs.items() if now - v.created < JOB_TTL_S}
-        self._jobs[job_id] = _Job(facility_id, now)
+        self._jobs[job_id] = _Job(facility_id, now, register)
         return job_id
 
     async def poll(self, job_id: str) -> dict[str, Any]:
@@ -237,7 +240,7 @@ class ScanService:
             lines = to_lines(payload)
             if not lines:
                 raise ApiError(422, "No stock rows were found on this page", "scan_empty")
-            job.draft = self.register.draft_from_lines(job.facility_id, lines, source=SOURCE)
+            job.draft = job.register.draft_from_lines(job.facility_id, lines, source=SOURCE)
             return {"status": "ready", "draft": job.draft}
 
     async def _results(self, job_id: str) -> dict[str, Any] | None:

@@ -76,3 +76,45 @@ def test_production_speed_controls_are_private_to_the_visit(monkeypatch):
     finally:
         _visits.clear()
         get_settings.cache_clear()
+
+
+def test_an_entry_and_a_delivery_show_on_every_screen_of_one_visit_only():
+    _visits.clear()
+    asv, centre = "Anti-Snake Venom (ASV)", "bikaner_phc_8"
+    client = TestClient(app)
+
+    def left(visit: str) -> int:
+        rows = client.get(f"/api/v1/facilities/{centre}?demo_session={visit}").json()["medicine_stock"]
+        return next(m["units_remaining"] for m in rows if m["medicine_name"] == asv)
+
+    mine, other = "screens-visitor-00001", "screens-visitor-00002"
+    query = f"?demo_session={mine}"
+    try:
+        assert left(mine) == left(other) == 3
+        draft = client.post(
+            "/api/v1/register/draft" + query, json={"facility_id": centre, "transcript": "ASV 2 vial issued"}
+        ).json()
+        saved = client.post("/api/v1/register/commit" + query, json={"draft_id": draft["draft_id"]}).json()
+        assert (saved["lines"][0]["before"], saved["lines"][0]["after"]) == (3, 1)
+        assert (left(mine), left(other)) == (1, 3)
+        assert len(client.get("/api/v1/register/history" + query).json()["entries"]) == 1
+        assert client.get(f"/api/v1/register/history?demo_session={other}").json()["entries"] == []
+
+        recs = client.get("/api/v1/recommendations" + query + "&status=pending").json()["recommendations"]
+        rec = next(r for r in recs if r["target_facility_id"] == centre and r["subject"] == asv)
+        assert "1 lyophilised vial left" in rec["reasons"][0]
+        shipment = client.post(f"/api/v1/recommendations/{rec['id']}/approve" + query).json()["shipment"]
+        service, _ = visit_world(mine)
+        for _ in range(40):  # ten minutes at a time, until the van is at the door
+            if service.derived_status(service.state.shipments[shipment["id"]]) == "arrived":
+                break
+            service.clock.reanchor(service.now() + timedelta(minutes=10))
+            service.tick()
+        service.confirm_pod(
+            shipment_id=shipment["id"], pod_id="pod-1", facility_id=centre, confirmed_by="Test nurse",
+            received=[{"medicine_name": x["medicine_name"], "units": x["units"]} for x in shipment["lines"]],
+        )
+        assert left(mine) == 1 + rec["quantity"]
+        assert left(other) == 3
+    finally:
+        _visits.clear()

@@ -1,4 +1,5 @@
 import { orbAudio, type OrbPhase } from "@/lib/audio/levels";
+import { demoVisitId } from "@/lib/api/base";
 import { detachOrbAnalysers } from "@/lib/audio/mic";
 import { AudioPlaybackQueue, type PlaybackHooks } from "@/lib/audio/playback";
 import { startMicCapture, type MicCapture } from "./capture";
@@ -266,6 +267,7 @@ export class VoiceClient {
         scope: this.scope,
         mode: this.registerFacility ? "register" : this.state.mode,
         protocol: 2,
+        demo_session: demoVisitId(),
         ...(this.registerFacility ? { facility_id: this.registerFacility } : {}),
       });
       this.set({ status: "connected" });

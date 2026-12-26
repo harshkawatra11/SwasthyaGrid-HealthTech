@@ -1,11 +1,10 @@
 """Voice stock register endpoints. The spoken path uses /ws/voice in register mode;
 these serve typed entries, edits, confirm and the day's history."""
 
-from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 
 from app.api.deps import (
     get_llm_router,
-    get_logistics_service,
     get_register_service,
     get_scan_service,
 )
@@ -41,10 +40,11 @@ async def scan(
     facility_id: str = Form(...),
     file: UploadFile = File(...),
     service: ScanService = Depends(get_scan_service),
+    register: RegisterService = Depends(get_register_service),
 ):
     """Start reading a photo of a register page. Poll the returned job for the draft."""
     data = await file.read(get_settings().register_scan_max_bytes + 1)
-    return {"job_id": await service.submit(facility_id, data)}
+    return {"job_id": await service.submit(facility_id, data, register)}
 
 
 @router.get("/scan/{job_id}")
@@ -53,13 +53,8 @@ async def scan_result(job_id: str, service: ScanService = Depends(get_scan_servi
 
 
 @router.post("/commit", response_model=CommitResult)
-def commit(
-    body: CommitRequest,
-    request: Request,
-    service: RegisterService = Depends(get_register_service),
-):
-    mirror = get_logistics_service(request) if request.query_params.get("demo_session") else None
-    return service.commit(body.draft_id, body.lines, mirror=mirror)
+def commit(body: CommitRequest, service: RegisterService = Depends(get_register_service)):
+    return service.commit(body.draft_id, body.lines)
 
 
 @router.get("/history")

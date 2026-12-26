@@ -156,6 +156,38 @@ async def test_voice_register_mode_drafts_reads_back_and_commits_on_haan(service
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("visit", ["spoken-entry-visitor-1", "bad"])
+async def test_spoken_entry_reaches_the_visitors_own_world(service, visit, monkeypatch):
+    from app.logistics.visits import _visits, visit_world
+    from app.voice import session as session_mod
+
+    async def no_live_stt(self):
+        raise RuntimeError("no live STT in tests")
+
+    def entries(world):
+        return [x["units"] for x in world.state.stock_overlay if x["shipment_id"].startswith("REG-")]
+
+    monkeypatch.setattr(session_mod.ChainStt, "start", no_live_stt)
+    _visits.clear()
+    try:
+        session, frames, _ = make_session(tools={}, tts=FakeTts(), sarvam_api_key=None)
+        await session.start(mode="register", facility_id=KOTA, demo_session=visit, language="en-IN")
+        for text in ("ARV 200 vial received", "confirm"):
+            turn = await session.turns.start_turn(text, "en-IN")
+            await turn.task
+        assert frames.of("register_committed")
+        # An unusable visit id falls back to the shared data: the entry is never lost.
+        world = service._logistics() if visit == "bad" else visit_world(visit)[0]
+        assert entries(world) == [200]
+        if visit != "bad":
+            assert entries(service._logistics()) == []
+            assert session.logistics is world
+        await session.dispose()
+    finally:
+        _visits.clear()
+
+
+@pytest.mark.anyio
 async def test_voice_register_cancel_writes_nothing(service):
     session, frames, _ = make_session(tools={}, sarvam_api_key=None)
     session.register, session.register_facility = service, KOTA

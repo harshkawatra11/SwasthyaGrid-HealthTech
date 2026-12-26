@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from functools import lru_cache
 
 from fastapi import Request
@@ -15,14 +16,75 @@ from app.services.insights_service import InsightsService
 from app.services.recommendation_service import RecommendationService
 
 
+@dataclass
+class VisitServices:
+    """Everything one visitor's dashboard reads and writes. Each open page gets its own copy
+    of the demo, so an approval, a delivery or a register entry shows up on every screen."""
+
+    logistics: LogisticsService
+    forecast: ForecastService
+    district: DistrictService
+    recommendation: RecommendationService
+    register: RegisterService
+    insights: InsightsService
+    agent: HealthAgent
+
+
+def visit_services(key: str) -> VisitServices:
+    from app.core.exceptions import ApiError
+    from app.logistics.visits import visit_world
+    from app.services.briefing_service import BriefingService
+
+    try:
+        world = visit_world(key)[0]
+    except ValueError as exc:
+        raise ApiError(400, str(exc), "invalid_demo_session") from exc
+    with world._lock:
+        if world.visit_services is None:
+            settings, llm = get_settings(), get_llm_router()
+            district = DistrictService(world.repo, world.forecast)
+            insights = InsightsService(
+                world.repo, world.forecast, district, world.recs, world,
+                briefing=BriefingService(settings, world.repo, world, llm),
+            )
+            world.visit_services = VisitServices(
+                logistics=world,
+                forecast=world.forecast,
+                district=district,
+                recommendation=world.recs,
+                register=RegisterService(world.forecast, lambda: world, llm),
+                insights=insights,
+                agent=HealthAgent(
+                    settings, district, world.forecast, world.recs, world, insights,
+                    router=get_health_agent().router,
+                ),
+            )
+        return world.visit_services
+
+
+def _visit(request: Request | None) -> VisitServices | None:
+    key = request.query_params.get("demo_session") if request is not None else None
+    return visit_services(key) if key else None
+
+
 @lru_cache
-def get_forecast_service() -> ForecastService:
+def _default_forecast_service() -> ForecastService:
     return ForecastService(get_district_repository())
 
 
+def get_forecast_service(request: Request = None) -> ForecastService:
+    visit = _visit(request)
+    return visit.forecast if visit else _default_forecast_service()
+
+
 @lru_cache
-def get_district_service() -> DistrictService:
+def _default_district_service() -> DistrictService:
     return DistrictService(get_district_repository(), get_forecast_service())
+
+
+def get_district_service(request: Request = None) -> DistrictService:
+    visit = _visit(request)
+    return visit.district if visit else _default_district_service()
 
 
 @lru_cache
@@ -42,9 +104,13 @@ def _default_recommendation_service() -> RecommendationService:
 
 def get_recommendation_service(request: Request = None) -> RecommendationService:
     """A visitor's private demo replay has its own recommendations, so approvals reach its shipments."""
-    if request is not None and request.query_params.get("demo_session"):
-        return get_logistics_service(request).recs
-    return _default_recommendation_service()
+    visit = _visit(request)
+    return visit.recommendation if visit else _default_recommendation_service()
+
+
+def get_ask_agent(request: Request = None) -> HealthAgent:
+    visit = _visit(request)
+    return visit.agent if visit else get_health_agent()
 
 
 @lru_cache
@@ -72,16 +138,8 @@ def _default_logistics_service() -> LogisticsService:
 
 
 def get_logistics_service(request: Request = None) -> LogisticsService:
-    key = request.query_params.get("demo_session") if request is not None else None
-    if key:
-        from app.core.exceptions import ApiError
-        from app.logistics.visits import visit_world
-
-        try:
-            return visit_world(key)[0]
-        except ValueError as exc:
-            raise ApiError(400, str(exc), "invalid_demo_session") from exc
-    return _default_logistics_service()
+    visit = _visit(request)
+    return visit.logistics if visit else _default_logistics_service()
 
 
 @lru_cache
@@ -92,9 +150,13 @@ def get_llm_router() -> LlmRouter:
 
 
 @lru_cache
-def get_register_service() -> RegisterService:
-    """Writes to the operational world, which the Command Centre reads."""
+def _default_register_service() -> RegisterService:
     return RegisterService(get_forecast_service(), _default_logistics_service, get_llm_router())
+
+
+def get_register_service(request: Request = None) -> RegisterService:
+    visit = _visit(request)
+    return visit.register if visit else _default_register_service()
 
 
 @lru_cache
@@ -120,7 +182,7 @@ def get_briefing_service():
 
 
 @lru_cache
-def get_insights_service() -> InsightsService:
+def _default_insights_service() -> InsightsService:
     """Satisfies `InsightsQuery` (app.logistics.protocol)."""
     return InsightsService(
         get_district_repository(),
@@ -130,6 +192,11 @@ def get_insights_service() -> InsightsService:
         get_logistics_service(),
         briefing=get_briefing_service(),
     )
+
+
+def get_insights_service(request: Request = None) -> InsightsService:
+    visit = _visit(request)
+    return visit.insights if visit else _default_insights_service()
 
 
 @lru_cache

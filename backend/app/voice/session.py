@@ -202,6 +202,7 @@ class VoiceSession:
         mode: str = "handsfree",
         protocol: int = 2,
         facility_id: str | None = None,
+        demo_session: str | None = None,
     ) -> None:
         if protocol != 2:
             raise ValueError("Only voice protocol 2 is supported")
@@ -209,6 +210,8 @@ class VoiceSession:
         self.scope = scope
         self.mode = mode
         self.history = [{"role": "system", "content": voice_system_prompt()}]
+        if demo_session:
+            await self._use_visit(demo_session)
         if mode == "register" and facility_id:
             self.register_facility = facility_id
             if self.register is None:
@@ -256,6 +259,23 @@ class VoiceSession:
                     logger.debug("filler prewarm failed for %s", language, exc_info=True)
 
         self._prewarm_task = asyncio.get_running_loop().create_task(warm())
+
+    async def _use_visit(self, key: str) -> None:
+        """Answer from, and write to, the same demo copy the visitor's dashboard shows."""
+        from app.api import deps
+
+        try:
+            visit = await asyncio.to_thread(deps.visit_services, key)
+        except ApiError as exc:
+            logger.warning("voice call uses the shared demo data: %s", exc)
+            return
+        self.district, self.forecast = visit.district, visit.forecast
+        self.recommendation, self.logistics = visit.recommendation, visit.logistics
+        self.insights, self.register = visit.insights, visit.register
+        if self.tools is None:
+            self._tools = build_tool_functions(
+                self.district, self.forecast, self.recommendation, self.logistics, self.insights
+            )
 
     async def _open_stt(self) -> None:
         self._stt_mode = "rest"

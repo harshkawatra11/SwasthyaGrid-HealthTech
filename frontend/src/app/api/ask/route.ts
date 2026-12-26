@@ -26,7 +26,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const res = await fetch(`${API_BASE}/api/v1/ask`, {
+    // Passed on so the answer matches the demo copy the page is showing.
+    const visit = new URL(request.url).searchParams.get("demo_session");
+    const query = visit ? `?demo_session=${encodeURIComponent(visit)}` : "";
+    const res = await fetch(`${API_BASE}/api/v1/ask${query}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),

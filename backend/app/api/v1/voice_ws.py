@@ -1,6 +1,6 @@
 """The voice control room WebSocket: one connection per call, one VoiceSession.
 
-Client frames: hello (language, scope, mode, protocol, facility_id) | audio (b64) |
+Client frames: hello (language, scope, mode, protocol, facility_id, demo_session) | audio (b64) |
 text (body, clientTurnId) | context (scope, facilityId) | ptt (state) |
 register_lines (draft_id, lines) |
 register_discard (draft_id) | interrupt | bye.
@@ -106,6 +106,7 @@ async def voice_ws(
                     scope=frame.get("scope"),
                     mode=frame.get("mode", "handsfree"),
                     facility_id=frame.get("facility_id"),
+                    demo_session=str(frame.get("demo_session") or "") or None,
                 )
             elif kind == "audio":
                 await session.handle_audio_chunk(frame.get("b64", ""))

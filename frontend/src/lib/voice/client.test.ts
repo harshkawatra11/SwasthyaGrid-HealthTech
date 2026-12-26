@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { demoVisitId } from "@/lib/api/base";
 import { orbAudio } from "@/lib/audio/levels";
 import type { PlaybackHooks } from "@/lib/audio/playback";
 import {
@@ -136,8 +137,23 @@ describe("connection", () => {
   });
   it("sends a v2 hello and reports connected", async () => {
     const { client, socket } = await rig();
-    expect(socket.sent[0]).toEqual({ t: "hello", language: "auto", scope: null, mode: "handsfree", protocol: 2 });
+    expect(socket.sent[0]).toEqual({ t: "hello", language: "auto", scope: null, mode: "handsfree", protocol: 2, demo_session: demoVisitId() });
     expect(client.getSnapshot().status).toBe("connected");
+  });
+
+  it("sends the page's visit id with a register call", async () => {
+    const socket = new FakeSocket();
+    const client = new VoiceClient({
+      createSocket: () => socket,
+      createPlayback: (h) => new FakePlayback(h),
+      startCapture: async () => ({ setEnabled: () => undefined, stop: () => undefined, warning: null }),
+      url: () => "ws://127.0.0.1:1/ws/voice",
+      now: () => 0,
+    });
+    await client.start({ register: "kota_phc_4", mode: "ptt", language: "auto" });
+    socket.open();
+    expect(socket.sent[0]).toMatchObject({ mode: "register", facility_id: "kota_phc_4", demo_session: demoVisitId() });
+    client.stop();
   });
 
   it("fails after the connect timeout when the socket never opens", async () => {
