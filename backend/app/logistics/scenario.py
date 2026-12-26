@@ -72,11 +72,18 @@ def make_routine(
     if not facilities:
         return None
     noncold = set(_noncold())
+    # Never top up a shortage that waits for the officer's decision or already has a van coming.
+    handled = {
+        (r["target_facility_id"], r["medicine_name"])
+        for r in svc.recs.list(status="pending", district_id=district_id)
+    } | {
+        (s.destination_facility_id, line.medicine_name) for s in svc.active_shipments() for line in s.lines
+    }
 
     def low_rows(fid: str) -> list[tuple[float, str, float]]:
         out = []
         for row in svc.repo.medicine_stock_for(fid):
-            if row["medicine_name"] not in noncold:
+            if row["medicine_name"] not in noncold or (fid, row["medicine_name"]) in handled:
                 continue
             c = float(row.get("avg_daily_consumption") or 0) or 0.1
             cover = row["units_remaining"] / c
@@ -90,7 +97,8 @@ def make_routine(
     picks = low_rows(dest["id"])[:2]
     if not picks:
         rows = [
-            r for r in svc.repo.medicine_stock_for(dest["id"]) if r["medicine_name"] in noncold
+            r for r in svc.repo.medicine_stock_for(dest["id"])
+            if r["medicine_name"] in noncold and (dest["id"], r["medicine_name"]) not in handled
         ]
         rng.shuffle(rows)
         picks = [

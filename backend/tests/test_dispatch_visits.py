@@ -78,6 +78,28 @@ def test_production_speed_controls_are_private_to_the_visit(monkeypatch):
         get_settings.cache_clear()
 
 
+def test_no_van_is_already_carrying_what_an_officer_still_has_to_decide():
+    _visits.clear()
+    try:
+        service, _ = visit_world("undecided-visitor-1234")
+        undecided = {(r["target_facility_id"], r["medicine_name"]) for r in service.recs.list(status="pending")}
+        assert ("bikaner_phc_8", "Anti-Snake Venom (ASV)") in undecided
+        routine = [s for s in service.active_shipments() if s.kind == "routine"]
+        carried = {(s.destination_facility_id, line.medicine_name) for s in routine for line in s.lines}
+        assert routine and not carried & undecided
+
+        rec = next(r for r in service.recs.list(status="pending") if r["target_facility_id"] == "bikaner_phc_8")
+        service.recs.resolve(rec["id"], "approved", actor="Officer")
+        for _ in range(12):  # two hours of ordinary traffic
+            service.clock.reanchor(service.now() + timedelta(minutes=10))
+            service.tick()
+        same = [s for s in service.state.shipments.values() if s.destination_facility_id == "bikaner_phc_8"
+                and any(line.medicine_name == rec["medicine_name"] for line in s.lines)]
+        assert len(same) == 1
+    finally:
+        _visits.clear()
+
+
 def test_an_entry_and_a_delivery_show_on_every_screen_of_one_visit_only():
     _visits.clear()
     asv, centre = "Anti-Snake Venom (ASV)", "bikaner_phc_8"
