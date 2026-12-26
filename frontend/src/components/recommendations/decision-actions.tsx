@@ -78,7 +78,8 @@ function Shell({ trigger, children, open, onOpenChange }: { trigger: ReactNode; 
 export function ApproveAction({ rec, sourceName, targetName, compact }: ActionProps) {
   const { canApprove, actor } = useCanApprove();
   const [open, setOpen] = useState(false);
-  const [qty, setQty] = useState(defaultQuantity(rec));
+  const [entered, setQty] = useState<string | null>(null); // null follows the live recommendation
+  const qty = entered ?? defaultQuantity(rec);
   const [busy, setBusy] = useState(false);
 
   async function confirm() {
@@ -129,7 +130,8 @@ export function ApproveAction({ rec, sourceName, targetName, compact }: ActionPr
 export function ModifyAction({ rec, sourceName, targetName }: ActionProps) {
   const { canApprove, actor } = useCanApprove();
   const [open, setOpen] = useState(false);
-  const [qty, setQty] = useState(defaultQuantity(rec));
+  const [entered, setQty] = useState<string | null>(null); // null follows the live recommendation
+  const qty = entered ?? defaultQuantity(rec);
   const [busy, setBusy] = useState(false);
 
   async function confirm() {
