@@ -14,7 +14,7 @@ export function RoleSwitcher() {
         aria-label={`Viewing as ${roleLabels[role]}`}
         className="inline-flex h-8 items-center gap-2 rounded-md border border-border bg-surface-1 px-2.5 text-[12px] text-text hover:bg-surface-3"
       >
-        <span className="eyebrow hidden xl:inline">Viewing as</span>
+        <span className="eyebrow hidden 2xl:inline">Viewing as</span>
         <span className="max-w-[9rem] truncate font-medium">{roleLabels[role]}</span>
         <ChevronDown size={13} className="text-muted" />
       </DropdownMenuTrigger>

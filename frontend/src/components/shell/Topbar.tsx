@@ -40,7 +40,7 @@ export function Topbar({
   return (
     <div className="sticky top-0 z-30">
     <OfflineBanner />
-    <header className="relative flex h-14 items-center gap-3 border-b border-border bg-bg/90 px-4 backdrop-blur lg:px-6">
+    <header className="relative flex h-14 items-center gap-3 whitespace-nowrap border-b border-border bg-bg/90 px-4 backdrop-blur lg:px-6">
       <button
         type="button"
         onClick={onOpenNav}
@@ -83,7 +83,7 @@ export function Topbar({
         >
           <Search size={14} />
           <span className="hidden lg:inline">Search</span>
-          <span className="hidden lg:inline-flex">
+          <span className="hidden 2xl:inline-flex">
             <Kbd>Ctrl K</Kbd>
           </span>
         </button>

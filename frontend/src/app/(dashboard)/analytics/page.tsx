@@ -200,7 +200,7 @@ export default function AnalyticsPage() {
         <div className="flex min-w-0 flex-col gap-3 xl:col-span-9">
           <InsightCard
             eyebrow="Causal chain explorer"
-            title={row ? `${facName}: ${chain[0]} sets off the chain that ends in its ${level ?? "current"} rating` : "Select a facility"}
+            title={!row ? "Select a facility" : chain.length ? `${facName}: ${chain[0]} sets off the chain that ends in its ${level ?? "current"} rating` : `${facName}: no outside cause found for its ${level ?? "current"} rating`}
             source="Source: SwasthyaGrid causal model, district signals joined with the facility's live metrics"
             section="Analytics / Causal chain"
             actions={level ? <RiskChip level={level} size="sm" /> : undefined}
