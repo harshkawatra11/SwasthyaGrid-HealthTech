@@ -139,7 +139,7 @@ function RecommendationCard({ rec, ctx, column }: { rec: RecommendationV2; ctx: 
       )}
 
       {column === "pending" ? (
-        <div className="mt-2 flex items-center justify-end gap-1.5 border-t border-border pt-2">
+        <div className="mt-2 flex flex-wrap items-center justify-end gap-1 border-t border-border pt-2 [&_button]:px-1.5">
           <RejectAction rec={rec} />
           <ModifyAction rec={rec} sourceName={source} targetName={target} />
           <ApproveAction rec={rec} sourceName={source} targetName={target} />
