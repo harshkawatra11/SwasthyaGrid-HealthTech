@@ -16,7 +16,7 @@ from app.services.recommendation_service import RecommendationService
 
 _lock = RLock()
 _visits: OrderedDict[str, tuple[LogisticsService, StreamHub, float]] = OrderedDict()
-MAX_VISITS = 32
+MAX_VISITS = 64  # about 1 MB each
 IDLE_SECONDS = 1800
 
 
@@ -29,6 +29,12 @@ def visit_world(key: str) -> tuple[LogisticsService, StreamHub]:
             if hub.size == 0 and now - touched > IDLE_SECONDS:
                 del _visits[old]
         if key not in _visits:
+            if len(_visits) >= MAX_VISITS:
+                # Every page load is a visit, so make room by dropping the one left longest ago.
+                # A visit with an open live stream still has someone watching it.
+                left = next((k for k, (_, hub, _) in _visits.items() if hub.size == 0), None)
+                if left is not None:
+                    del _visits[left]
             if len(_visits) >= MAX_VISITS:
                 from app.core.exceptions import ApiError
 
